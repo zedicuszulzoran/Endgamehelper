@@ -1,0 +1,471 @@
+{
+ "trees": [
+  {
+   "id": "core",
+   "name": "Core Atlas",
+   "max": 75,
+   "hub": "Precursor Fortress",
+   "boss": "Arbiter of Ash / Arbiter of Divinity (3 each)",
+   "note": "Icon maps in the Fortress, endgame quests, Ancient Modifier maps (1 each). Fill this first."
+  },
+  {
+   "id": "abyss",
+   "name": "Abyss",
+   "max": 35,
+   "hub": "Well of Souls (east)",
+   "boss": "Abyss pinnacle (3)",
+   "note": "Strong early mechanic. Books: Lightless Book of Knowledge (+2).",
+   "good": 1
+  },
+  {
+   "id": "expedition",
+   "name": "Expedition",
+   "max": 24,
+   "hub": "No hub - Grand Expedition questline bosses",
+   "boss": "Each questline boss (6)",
+   "note": "Strong early mechanic. Points come only from its bosses. Runic Book of Knowledge (+2).",
+   "good": 1
+  },
+  {
+   "id": "ritual",
+   "name": "Ritual",
+   "max": 36,
+   "hub": "Caer Tarth (west)",
+   "boss": "The Bodach (3)",
+   "note": "Strong early mechanic. Ritualistic Book of Knowledge (+2).",
+   "good": 1
+  },
+  {
+   "id": "breach",
+   "name": "Breach",
+   "max": 32,
+   "hub": "Monastery of the Keepers (south), Breach Strongholds",
+   "boss": "Xesht (3)",
+   "note": "Middle option, needs some knowledge. Take Atlas Master Jado first for Breach. Otherworldly Book (+2).",
+   "good": 0
+  },
+  {
+   "id": "delirium",
+   "name": "Delirium",
+   "max": 31,
+   "hub": "The Withered Willow, Mirror of Delirium maps",
+   "boss": "Delirium pinnacle (3)",
+   "note": "Not recommended early unless you know it. Deranging Book of Knowledge (+2).",
+   "good": 0
+  },
+  {
+   "id": "temple",
+   "name": "Atziri's Temple / Fate of the Vaal",
+   "max": 36,
+   "hub": "Vaal Ruins / Lira Vaal maps",
+   "boss": "Temple pinnacle (3)",
+   "note": "Not recommended early unless you know it.",
+   "good": 0
+  }
+ ],
+ "pinnacles": {
+  "arbiter of ash": [
+   "core",
+   3
+  ],
+  "arbiter of divinity": [
+   "core",
+   3
+  ],
+  "xesht": [
+   "breach",
+   3
+  ],
+  "the bodach": [
+   "ritual",
+   3
+  ],
+  "tangmazu": [
+   "delirium",
+   3
+  ]
+ },
+ "phases": [
+  {
+   "name": "1. GET STARTED",
+   "steps": [
+    {
+     "id": "p1a",
+     "t": "Finish the campaign to open the Atlas",
+     "h": "This step disappears once you have Atlas access.",
+     "pl": "LevelGuide",
+     "campaign": true
+    },
+    {
+     "id": "p1c",
+     "t": "Climb Waystone tiers",
+     "h": "Spend your first Atlas points on Waystone sustain and magic/rare monsters, not on one mechanic.",
+     "pl": "ExileMaps, AtlasBiomeHighlight, MapMetrics"
+    },
+    {
+     "id": "p1b",
+     "t": "Complete your first Precursor Tower to raise the Fortress",
+     "h": "Towers reveal nearby maps. They give no Atlas points themselves.",
+     "pl": "ExileMaps"
+    }
+   ]
+  },
+  {
+   "name": "2. PRECURSOR FORTRESS (core tree)",
+   "steps": [
+    {
+     "id": "p2a",
+     "t": "Follow the quest: Cursed Atlas, Ancient Gateway, Burning Monolith",
+     "h": "Maps in the Fortress end in a Precursor Relay. Icon maps and Ancient Modifier maps give points.",
+     "pl": "Radar, ExileMaps"
+    },
+    {
+     "id": "p2b",
+     "t": "Western Gateway and Eastern Gateway: take both Enigma Chambers",
+     "h": "You need both keys before the first Arbiter.",
+     "pl": "Radar"
+    },
+    {
+     "id": "p2c",
+     "t": "Return to the Burning Monolith: kill the Arbiter of Ash",
+     "h": "+3 core points. Unlimited attempts. Opens the centre of the Fortress.",
+     "pl": "",
+     "pts": [
+      "core",
+      3
+     ]
+    },
+    {
+     "id": "p2d",
+     "t": "Patriarch and Matriarch Halls",
+     "h": "These can be failed in 1.0. Come prepared.",
+     "pl": ""
+    },
+    {
+     "id": "p2e",
+     "t": "Beat both Citadel bosses for keys to the Arbiter of Divinity",
+     "h": "Citadels give no core points themselves.",
+     "pl": "Radar"
+    },
+    {
+     "id": "p2f",
+     "t": "Kill the Arbiter of Divinity",
+     "h": "+3 core points. Unlimited attempts. End of the endgame storyline. In 1.0 it no longer completes Fortress maps for you.",
+     "pl": "",
+     "pts": [
+      "core",
+      3
+     ]
+    },
+    {
+     "id": "p2g",
+     "t": "Quest items: Book of Unique Knowledge (+2), Crystalline Core from Cataclysm's Wake (+5)",
+     "h": "Right-click the book to spend it. Check each is taken.",
+     "pl": "",
+     "pts": [
+      "core",
+      7
+     ]
+    },
+    {
+     "id": "p2h",
+     "t": "Run Fortress icon maps until the core tree shows 75/75",
+     "h": "There are more points on offer than the tree needs, so skip the maps you don't like.",
+     "pl": "Radar, MapMetrics"
+    }
+   ]
+  },
+  {
+   "name": "3. PICK ONE MECHANIC",
+   "steps": [
+    {
+     "id": "p3a",
+     "t": "Choose one league mechanic and finish its tree first",
+     "h": "Abyss, Expedition and Ritual are the strong early picks. League points can't go into the core tree.",
+     "pl": "ExpeditionIcons, StrongboxHelper, TempleCharges"
+    },
+    {
+     "id": "p3b",
+     "t": "Use Books of Knowledge for your mechanic",
+     "h": "Each league book gives +2 to its own tree.",
+     "pl": ""
+    }
+   ]
+  },
+  {
+   "name": "4. MASTERS AND THE REST",
+   "steps": [
+    {
+     "id": "p4a",
+     "t": "Atlas Masters: Hilda, then Doryani, then Jado",
+     "h": "See the Masters tab for every step. Hilda and Doryani's first points are worth grabbing early.",
+     "pl": ""
+    },
+    {
+     "id": "p4b",
+     "t": "Second mechanic: Breach, then Delirium and the Temple",
+     "h": "Only once your first tree is done.",
+     "pl": "NinjaPricer, Map Profit"
+    }
+   ]
+  }
+ ],
+ "order": [
+  [
+   "Eons of Contamination",
+   3,
+   "110% more magic monsters, 10% more Waystones from map bosses, Irradiated Tablets."
+  ],
+  [
+   "Eons of Domination",
+   6,
+   "10% more Waystones, 20% rarity from map bosses, Overseer Tablets."
+  ],
+  [
+   "Adaptive Biology",
+   8,
+   "10% more Tablets and Waystones, rare monsters get more mods."
+  ],
+  [
+   "Eons of Escalation",
+   10,
+   "75% more rare monsters, 1 rare duplicated, 10% more Waystones."
+  ],
+  [
+   "Environment of the Exceptional",
+   15,
+   "Tablets can be upgraded to Rare, exceptional items, 15% more Waystones."
+  ],
+  [
+   "Mutating Monsters",
+   16,
+   "Same as Adaptive Biology, stacks with it."
+  ],
+  [
+   "Matriarch's Power and Divine Power",
+   21,
+   "More boss loot, 8% chance not to use up a Tablet use."
+  ]
+ ],
+ "paths": [
+  [
+   "Treasured Caches",
+   "Strongboxes",
+   "Contamination",
+   "you clear packs fast"
+  ],
+  [
+   "Scattered Relics",
+   "Shrines",
+   "Contamination",
+   "you want speed and buffs"
+  ],
+  [
+   "Fellow Outcasts",
+   "Rogue Exiles",
+   "Domination",
+   "your single-target damage is solid"
+  ],
+  [
+   "Serle's Legacy",
+   "Summoning Circles",
+   "Domination",
+   "you can handle extra bosses"
+  ],
+  [
+   "Delwyn's Tracking",
+   "Azmeri Spirits",
+   "Escalation",
+   "you move fast between packs"
+  ],
+  [
+   "Edict's Aftermath",
+   "Essences",
+   "Escalation",
+   "you want crafting material"
+  ]
+ ],
+ "choices": [
+  [
+   "The Journey Ahead",
+   "Pack Size 6%, Effectiveness 15% or Rarity 10%",
+   "Rarity"
+  ],
+  [
+   "Evolving Throngs",
+   "Extra mod on magic packs or larger magic packs",
+   "Larger packs"
+  ],
+  [
+   "Nemesis Rising",
+   "Effectiveness, mod chance, extra rare or Rarity",
+   "Rarity"
+  ],
+  [
+   "Biome masteries",
+   "3 options each (Forest, Swamp, Water, Mountain, Desert, Grass)",
+   "What you are short on"
+  ]
+ ],
+ "sources": [
+  [
+   "Fortress map with an icon (ends in a Precursor Relay)",
+   "1 each",
+   "Core"
+  ],
+  [
+   "Ancient Modifier area (area owner only)",
+   "1 each",
+   "Core"
+  ],
+  [
+   "Arbiter kill (area owner only)",
+   "3 each",
+   "Core"
+  ],
+  [
+   "Book of Unique Knowledge",
+   "2",
+   "Core"
+  ],
+  [
+   "Crystalline Core of Knowledge (Cataclysm's Wake)",
+   "5",
+   "Core"
+  ],
+  [
+   "League book (Ritualistic, Otherworldly, Deranging, Runic, Lightless)",
+   "2 each",
+   "That mechanic"
+  ],
+  [
+   "League pinnacle boss (area owner only)",
+   "3 each (was 6)",
+   "That mechanic"
+  ],
+  [
+   "Expedition questline bosses",
+   "6 each",
+   "Expedition"
+  ],
+  [
+   "Maps near the mechanic's hub",
+   "1 each",
+   "That mechanic"
+  ]
+ ],
+ "tips": [
+  "Allocated points can't be refunded, but choice nodes can be switched for free. Only the order matters.",
+  "Only the area owner gets Arbiter, Ancient Modifier and pinnacle points. Take turns opening maps in a group.",
+  "Adaptive Biology and Mutating Monsters add dangerous rare mods. If you die a lot, delay Mutating Monsters.",
+  "Sources disagree on a few pinnacle names (Delirium) and how many Expedition points a boss gives. Adjust the counters if the game shows something different."
+ ],
+ "masters": [
+  {
+   "name": "Hilda",
+   "where": "Hilda's Campsite, a short way south-west of where your Atlas starts.",
+   "best": "Climbing Waystone tiers, map bosses and rare monsters. Do her first: she is the quickest.",
+   "steps": [
+    {
+     "id": "mh1",
+     "t": "1st Great Beast",
+     "h": "Talk to Hilda at her camp. She marks a map: finish it and kill its boss."
+    },
+    {
+     "id": "mh2",
+     "t": "2nd Great Beast (Waystone T5 or higher)",
+     "h": "Search the Atlas for the marked map. Great Beasts are always Powerful Map Bosses."
+    },
+    {
+     "id": "mh3",
+     "t": "3rd Great Beast (Waystone T10 or higher)",
+     "h": "Same again. Check your resistances first."
+    },
+    {
+     "id": "mh4",
+     "t": "4th Great Beast (Waystone T15 or higher)",
+     "h": "The last one. Save a T15 Waystone for it."
+    }
+   ],
+   "picks": [
+    "Mighty Prey: 25% chance a map boss becomes Powerful. Take this first.",
+    "Breeding Season: 15% more rare monsters.",
+    "Ancient Inscriptions: stronger Tablets when you mix types.",
+    "Patient Battue: extra map bosses. Only if you kill bosses easily."
+   ]
+  },
+  {
+   "name": "Doryani",
+   "where": "The Ziggurat Refuge. His targets are Corrupted Nexuses out on the Atlas.",
+   "best": "Staying alive and stronger Waystones. Get his first point early, then finish the rest over time.",
+   "steps": [
+    {
+     "id": "md1",
+     "t": "Cleanse your 1st Corrupted Nexus",
+     "h": "Travel to a corrupted part of the Atlas, run the Nexus and kill its boss."
+    },
+    {
+     "id": "md2",
+     "t": "Cleanse a 2nd Corrupted Nexus",
+     "h": "Any other Corrupted Nexus counts."
+    },
+    {
+     "id": "md3",
+     "t": "Cleanse a 3rd Corrupted Nexus",
+     "h": "After this he marks a Cleansed map for you."
+    },
+    {
+     "id": "md4",
+     "t": "Kill the Immured Fury",
+     "h": "In the marked map, wake it at its crystal formation and kill it BEFORE the map boss."
+    }
+   ],
+   "picks": [
+    "Stitch the Flesh: one extra revive per map. Take this first.",
+    "Improved Calibration: Waystone prefixes or suffixes are 25% stronger.",
+    "Evolutionary Pressure: better rewards the more modifiers a map has.",
+    "Head of the Snake: helps find Citadels, but NO revives in any pinnacle fight. Turn it off before a risky one."
+   ]
+  },
+  {
+   "name": "Jado",
+   "where": "The Sealed Vault, near the Fortress entrance.",
+   "best": "Uniques, Strongboxes and Tablets. Leave him until last: his bosses are the hardest.",
+   "steps": [
+    {
+     "id": "mj1",
+     "t": "Sealed Vault",
+     "h": "Beat Ytzara, Blood Oracle and Maztli, Flesh-Shaper. Needs a T6 Waystone or higher."
+    },
+    {
+     "id": "mj2",
+     "t": "The Jade Isles",
+     "h": "Anomaly map. The last three can be done in any order."
+    },
+    {
+     "id": "mj3",
+     "t": "Sacred Reservoir",
+     "h": "Anomaly map. Its boss is a Deadly Map Boss, so cap your resistances."
+    },
+    {
+     "id": "mj4",
+     "t": "Derelict Mansion",
+     "h": "Anomaly map. Talk to Jado afterwards."
+    }
+   ],
+   "picks": [
+    "In The Wrong Hands: Powerful Map Bosses drop one more unique. Take this first.",
+    "Trove Seekers: more rare chests, and Strongboxes are more often unique.",
+    "Keen Appraisal: 50% more Exceptional items.",
+    "Partial Translations: 0 to 40% stronger Tablets, at random."
+   ]
+  }
+ ],
+ "masterRules": [
+  "Only one Master is active at a time. Pick one at the Map Device before you open a map. Swapping is free.",
+  "Each has 12 options in 4 rows. A step gives 1 point and opens the next row, so you end up with 4 of the 12.",
+  "You can take more than one option from the same row.",
+  "Master points are separate from your Atlas tree points.",
+  "Dying once in one of Jado's anomaly maps ends that attempt, and you need a new Waystone."
+ ]
+}

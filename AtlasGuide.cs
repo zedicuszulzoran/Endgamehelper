@@ -1,0 +1,549 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Windows.Forms;
+using ExileCore2;
+using ExileCore2.PoEMemory;
+using ExileCore2.PoEMemory.MemoryObjects;
+using ExileCore2.Shared.Enums;
+using ExileCore2.Shared.Helpers;
+using ExileCore2.Shared.Interfaces;
+using ExileCore2.Shared.Nodes;
+using Hexa.NET.ImGui;
+using Newtonsoft.Json;
+using Vector2 = System.Numerics.Vector2;
+using Vector3 = System.Numerics.Vector3;
+using Vector4 = System.Numerics.Vector4;
+
+namespace AtlasGuide;
+
+public class AtlasGuideSettings : ISettings
+{
+    public ToggleNode Enable { get; set; } = new ToggleNode(true);
+    public bool ShowPanel { get; set; } = true;
+    public bool AutoTrack { get; set; } = true;
+    public bool RelayLabels { get; set; }
+    public bool HideOnHover { get; set; } = true;
+    public bool UseGameCount { get; set; } = true;
+    public Dictionary<string, int> Seen { get; set; } = new();
+    public int Unspent { get; set; } = -1;
+    public bool AtlasUnlocked { get; set; }
+    public int Tab { get; set; }
+    public Dictionary<string, int> Points { get; set; } = new();
+    public HashSet<string> Done { get; set; } = new();
+    public List<string> Log { get; set; } = new();
+}
+
+public class Tree { public string id, name, hub, boss, note; public int max, good; }
+public class RStep { public string id, t, h, pl; public string[] pts; public bool campaign; }
+public class Phase { public string name; public List<RStep> steps; }
+public class MStep { public string id, t, h; }
+public class Master { public string name, where, best; public List<MStep> steps; public List<string> picks; }
+public class Data
+{
+    public List<Master> masters; public List<string> masterRules;
+    public List<Tree> trees; public Dictionary<string, object[]> pinnacles; public List<Phase> phases;
+    public List<object[]> order, paths, choices, sources; public List<string> tips;
+}
+
+public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
+{
+    private static readonly Vector4 Accent = new(0.49f, 0.36f, 0.99f, 1f);
+    private static readonly Vector4 Heading = new(0.64f, 0.58f, 0.98f, 1f);
+    private static readonly Vector4 PanelBg = new(0.09f, 0.10f, 0.12f, 0.96f);
+    private static readonly Vector4 TitleBg = new(0.13f, 0.13f, 0.21f, 1f);
+    private static readonly Vector4 TickBox = new(0.30f, 0.29f, 0.45f, 1f);
+    private static readonly Vector4 TextOn = new(0.90f, 0.91f, 0.93f, 1f);
+    private static readonly Vector4 TextDim = new(0.55f, 0.57f, 0.62f, 1f);
+    private static readonly Vector4 Gold = new(0.98f, 0.82f, 0.10f, 1f);
+    private static readonly Vector4 Green = new(0.30f, 0.85f, 0.45f, 1f);
+    private static readonly string[] Tabs = { "Overview", "Roadmap", "Core tree", "Mechanics", "Masters", "Info" };
+    private const string EndgameTown = "G_Endgame_Town";
+
+    private Data _d;
+    private const int MaxPanelDepth = 8;
+    private const int MaxPanelElements = 1500;
+    private DateTime _nextScan;
+    private DateTime _nextPanel;
+    private readonly HashSet<(uint Area, uint Entity)> _counted = new();
+    private Vector3? _relay;
+    private string _probeMsg = "";
+
+    // Display name only. The class and folder keep the old name so saved settings still load (AtlasGuide_settings.json).
+    public AtlasGuide() { Name = "EndgameHelper"; }
+
+    public override bool Initialise()
+    {
+        // atlas.json is built into the dll (see the csproj), because ExileCore2 runs plugins from Plugins\Temp without loose data files
+        try
+        {
+            using var reader = new StreamReader(typeof(AtlasGuide).Assembly.GetManifestResourceStream("atlas.json")
+                ?? throw new FileNotFoundException("not built into the plugin"));
+            _d = JsonConvert.DeserializeObject<Data>(reader.ReadToEnd());
+        }
+        catch (Exception e) { LogError($"EndgameHelper: could not load atlas.json: {e.Message}"); return false; }
+        return true;
+    }
+
+    public override void AreaChange(AreaInstance area) { _relay = null; }
+
+    // Nodes allocated on the Atlas, read straight from the game (all trees together)
+    private int Allocated()
+    {
+        try { return GameController.IngameState.ServerData?.AtlasPassiveSkillIds?.Count ?? 0; }
+        catch { return 0; }
+    }
+
+    // Opening the Atlas or owning any Atlas point means the campaign is finished. Remembered from then on.
+    private bool SeesAtlas()
+    {
+        if (Allocated() > 0 || Settings.Seen.Values.Any(v => v > 0)) return true;
+        try
+        {
+            var ui = GameController.IngameState.IngameUi;
+            return ui.AtlasTreePanel?.IsVisible == true || ui.WorldMap?.AtlasPanel?.IsVisible == true;
+        }
+        catch { return false; }
+    }
+
+    private List<RStep> Steps(Phase p) => p.steps.Where(s => !(s.campaign && Settings.AtlasUnlocked)).ToList();
+
+    // Allocated nodes that no tree's counter explains yet
+    private int Unaccounted() => Allocated() - _d.trees.Sum(t => Pts(t.id));
+
+    private bool FromPanel(string id) => Settings.UseGameCount && Settings.Seen.ContainsKey(id);
+    private bool FromGame(string id) => FromPanel(id) || (id == "core" && Settings.UseGameCount && Allocated() > 0);
+
+    // Reads the "6/75" style counters and the unspent point count off the Atlas tree panel while it is open
+    private void ScanPanel()
+    {
+        var panel = GameController.IngameState.IngameUi.AtlasTreePanel;
+        if (panel == null || !(panel.IsVisibleLocal || panel.IsVisible)) return;
+        var texts = new List<string>();
+        int visited = 0;
+        void Walk(Element e, int d)
+        {
+            if (e == null || d > MaxPanelDepth || visited >= MaxPanelElements) return;
+            visited++;
+            var text = e.Text;
+            if (!string.IsNullOrWhiteSpace(text)) texts.Add(text.Trim());
+            var kids = e.Children;
+            if (kids != null) foreach (var k in kids) Walk(k, d + 1);
+        }
+        Walk(panel, 0);
+        for (int i = 0; i < texts.Count; i++)
+        {
+            var m = Regex.Match(texts[i], @"^(\d+)\s*/\s*(\d+)$");
+            if (m.Success && int.TryParse(m.Groups[1].Value, out var have) && int.TryParse(m.Groups[2].Value, out var max) && have <= max)
+            {
+                var id = TreeForMax(max, texts);
+                if (id != null) Settings.Seen[id] = have;
+            }
+            if (texts[i].StartsWith("Skill Points", StringComparison.OrdinalIgnoreCase) && i + 1 < texts.Count && int.TryParse(texts[i + 1], out var u))
+                Settings.Unspent = u;
+        }
+    }
+
+    // Trees are told apart by their size (from atlas.json). When two share a size, exactly one must be named on screen.
+    private string TreeForMax(int max, List<string> texts)
+    {
+        var fits = _d.trees.Where(t => t.max == max).ToList();
+        if (fits.Count > 1) fits = fits.Where(t => t.name.Split(" / ").Append(t.id).Any(n => texts.Any(x => x.Contains(n, StringComparison.OrdinalIgnoreCase)))).ToList();
+        return fits.Count == 1 ? fits[0].id : null;
+    }
+
+    private int Pts(string id)
+    {
+        if (FromPanel(id)) return Settings.Seen[id];
+        if (FromGame(id)) return Math.Min(Allocated(), 75);
+        return Settings.Points.TryGetValue(id, out var v) ? v : 0;
+    }
+
+    private void Add(string id, int n, string why)
+    {
+        var tree = _d.trees.First(t => t.id == id);
+        // Trees read from the game only change once the points are spent there, so just log those
+        if (!FromGame(id)) Settings.Points[id] = Math.Clamp(Pts(id) + n, 0, tree.max);
+        if (why != null)
+        {
+            Settings.Log.Insert(0, $"{DateTime.Now:HH:mm}  {tree.name} {(n > 0 ? "+" : "")}{n}: {why}");
+            if (Settings.Log.Count > 8) Settings.Log.RemoveAt(8);
+        }
+    }
+
+    // Auto tracking: pinnacle / Arbiter kills, and a hint when a Precursor Relay is nearby
+    public override void Tick()
+    {
+        if (_d == null) return;
+        if (DateTime.Now >= _nextPanel)
+        {
+            _nextPanel = DateTime.Now.AddSeconds(1);
+            try { ScanPanel(); } catch { /* panel not ready */ }
+            if (!Settings.AtlasUnlocked && SeesAtlas()) Settings.AtlasUnlocked = true;
+        }
+        if (DateTime.Now < _nextScan) return;
+        _nextScan = DateTime.Now.AddMilliseconds(500);
+        _relay = null;
+        if (Pts("core") >= 75) Settings.Done.Add("p2h");
+        try
+        {
+            // Keyed by map instance, so going to town and back doesn't count the same corpse twice
+            uint area = GameController.Area.CurrentArea.Hash;
+            foreach (var e in GameController.EntityListWrapper.ValidEntitiesByType[EntityType.Monster])
+            {
+                if (!Settings.AutoTrack || e.Rarity != MonsterRarity.Unique || e.IsAlive || _counted.Contains((area, e.Id))) continue;
+                var name = (e.RenderName ?? "").ToLower();
+                foreach (var p in _d.pinnacles)
+                {
+                    if (!name.Contains(p.Key)) continue;
+                    _counted.Add((area, e.Id));
+                    Add((string)p.Value[0], Convert.ToInt32(p.Value[1]), $"{e.RenderName} killed (auto)");
+                }
+            }
+            foreach (var e in GameController.EntityListWrapper.ValidEntitiesByType[EntityType.MiscellaneousObjects])
+                if (e.Path != null && e.Path.Contains("Relay", StringComparison.OrdinalIgnoreCase)) { _relay = e.Pos; break; }
+        }
+        catch { /* entity lists can be unavailable while loading */ }
+    }
+
+    public override void Render()
+    {
+        if (_d == null) return;
+        if (Settings.RelayLabels && _relay.HasValue)
+        {
+            var s = GameController.IngameState.Camera.WorldToScreen(_relay.Value);
+            Graphics.DrawText("Precursor Relay: activate for +1 core point", s, Color.Gold);
+        }
+        if (Settings.ShowPanel && InEndgameHub() && !HiddenByHover()) DrawPanel();
+    }
+
+    // Only your hideout (once you have the Atlas) and the endgame town. Never in maps or the campaign.
+    private bool InEndgameHub()
+    {
+        var area = GameController.Area?.CurrentArea;
+        if (area == null || GameController.IsLoading) return false;
+        return area.IsHideout ? Settings.AtlasUnlocked : string.Equals(area.Area?.Id, EndgameTown, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private Vector2 _panelPos, _panelSize;
+    private float _headerBottom; // screen height where the title and buttons end
+
+    // Gets out of the way while the cursor is over the text. The title and tabs stay usable, and holding Ctrl keeps all of it.
+    private bool HiddenByHover()
+    {
+        if (!Settings.HideOnHover || Input.GetKeyState(Keys.ControlKey)) return false;
+        return OverText(ImGui.GetIO().MousePos);
+    }
+
+    private bool OverText(Vector2 mouse) =>
+        mouse.X >= _panelPos.X && mouse.X <= _panelPos.X + _panelSize.X && mouse.Y > _headerBottom && mouse.Y <= _panelPos.Y + _panelSize.Y;
+
+    //~~~~~| STYLE |~~~~~
+    private static uint U32(Vector4 c, float shade = 1f) => ImGui.ColorConvertFloat4ToU32(new Vector4(c.X * shade, c.Y * shade, c.Z * shade, c.W));
+
+    private static void Text(Vector4 c, string s, float wrap = 420f)
+    {
+        ImGui.PushStyleColor(ImGuiCol.Text, c);
+        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + wrap);
+        ImGui.TextUnformatted(s);
+        ImGui.PopTextWrapPos();
+        ImGui.PopStyleColor();
+    }
+
+    private static bool Pill(string label, bool on, string id = null)
+    {
+        ImGui.PushStyleColor(ImGuiCol.Button, on ? new Vector4(0.30f, 0.22f, 0.62f, 1f) : TitleBg);
+        ImGui.PushStyleColor(ImGuiCol.ButtonHovered, Accent);
+        ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 7f);
+        bool c = ImGui.Button(id == null ? label : $"{label}##{id}");
+        ImGui.PopStyleVar();
+        ImGui.PopStyleColor(2);
+        return c;
+    }
+
+    private static void Bar(float frac, float width, Vector4 color)
+    {
+        var p = ImGui.GetCursorScreenPos();
+        var draw = ImGui.GetWindowDrawList();
+        draw.AddRectFilled(p + new Vector2(0f, 6f), p + new Vector2(width, 11f), U32(TitleBg), 3f);
+        draw.AddRectFilled(p + new Vector2(0f, 6f), p + new Vector2(width * Math.Clamp(frac, 0f, 1f), 11f), U32(color), 3f);
+        ImGui.Dummy(new Vector2(width, 16f));
+    }
+
+    private static void Section(string s) { ImGui.Dummy(new Vector2(1f, 4f)); ImGui.TextColored(Heading, s); }
+
+    private void TreeRow(Tree t, bool detail)
+    {
+        int v = Pts(t.id);
+        bool full = v >= t.max;
+        Text(full ? Green : TextOn, $"{t.name}   {v}/{t.max}{(FromPanel(t.id) ? "  (from Atlas panel)" : FromGame(t.id) ? "  (from node count)" : "")}", 300f);
+        if (!FromGame(t.id))
+        {
+            ImGui.SameLine();
+            if (ImGui.SmallButton($"-##{t.id}")) Add(t.id, -1, null);
+            ImGui.SameLine();
+            if (ImGui.SmallButton($"+##{t.id}")) Add(t.id, 1, "manual");
+        }
+        if (detail && !FromGame(t.id))
+        {
+            ImGui.SameLine();
+            if (ImGui.SmallButton($"+2 book##{t.id}")) Add(t.id, 2, "Book of Knowledge");
+            ImGui.SameLine();
+            if (ImGui.SmallButton($"+3 boss##{t.id}")) Add(t.id, 3, "pinnacle kill");
+        }
+        Bar(v / (float)t.max, 360f, full ? Green : Accent);
+        if (detail)
+        {
+            Text(TextDim, $"Maps near: {t.hub}");
+            Text(TextDim, $"Boss: {t.boss}");
+            Text(TextDim, t.note);
+            ImGui.Dummy(new Vector2(1f, 4f));
+        }
+    }
+
+    private RStep NextStep() => _d.phases.SelectMany(Steps).FirstOrDefault(s => !Settings.Done.Contains(s.id));
+
+    private void DrawPanel()
+    {
+        ImGui.PushStyleColor(ImGuiCol.WindowBg, PanelBg);
+        ImGui.PushStyleColor(ImGuiCol.FrameBg, TickBox);
+        ImGui.PushStyleColor(ImGuiCol.CheckMark, Accent);
+        ImGui.PushStyleColor(ImGuiCol.Button, TitleBg);
+        ImGui.SetNextWindowSize(new Vector2(460f, 0f));
+        if (ImGui.Begin("##AtlasGuide", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.AlwaysAutoResize))
+        {
+            _panelPos = ImGui.GetWindowPos();
+            _panelSize = ImGui.GetWindowSize();
+            Text(TextOn, "EndgameHelper  -  Endgame progression (1.0)");
+            if (Settings.HideOnHover) Text(TextDim, "Hides when you point at the text. Hold Ctrl to tick boxes.");
+            for (int i = 0; i < Tabs.Length; i++)
+            {
+                if (i > 0) ImGui.SameLine();
+                if (Pill(Tabs[i], Settings.Tab == i, "tab" + i)) Settings.Tab = i;
+            }
+            _headerBottom = ImGui.GetCursorScreenPos().Y;
+            ImGui.Separator();
+            switch (Settings.Tab)
+            {
+                case 0: Overview(); break;
+                case 1: Roadmap(); break;
+                case 2: CoreTree(); break;
+                case 3: Mechanics(); break;
+                case 4: Masters(); break;
+                default: Info(); break;
+            }
+        }
+        ImGui.End();
+        ImGui.PopStyleColor(4);
+    }
+
+    private void Overview()
+    {
+        Section("NEXT UP");
+        var next = NextStep();
+        if (next != null)
+        {
+            Text(Gold, next.t);
+            Text(TextDim, next.h);
+            if (!string.IsNullOrEmpty(next.pl)) Text(TextDim, "Helpful plugins: " + next.pl);
+            if (ImGui.SmallButton("Mark done##next")) Mark(next, true);
+        }
+        else Text(Green, "Roadmap complete.");
+
+        int core = Pts("core");
+        var node = _d.order.FirstOrDefault(o => Convert.ToInt32(o[1]) > core);
+        Section("NEXT CORE NODE");
+        if (node != null) { Text(TextOn, $"{node[0]}  (at {node[1]} points)"); Text(TextDim, (string)node[2]); }
+        else Text(TextOn, core >= 75 ? "Core tree full. Pick one mechanic." : "Top of the priority list reached. Fill the rest in any order.");
+
+        Section("POINTS");
+        foreach (var t in _d.trees) TreeRow(t, false);
+        if (Settings.Unspent >= 0) Text(Settings.Unspent > 0 ? Gold : TextDim, $"Unspent Atlas points: {Settings.Unspent} (last seen)");
+        int missing = Unaccounted();
+        if (missing > 0) Text(TextDim, $"{missing} allocated nodes aren't counted above. Open each tree once so I can read it. Ritual and Temple look alike to me, so set those with + and -.");
+
+        if (Settings.Log.Count > 0)
+        {
+            Section("RECENT");
+            foreach (var l in Settings.Log.Take(5)) Text(TextDim, l);
+        }
+    }
+
+    private void Mark(RStep s, bool done)
+    {
+        if (done) Settings.Done.Add(s.id); else Settings.Done.Remove(s.id);
+        if (s.pts != null && done) Add(s.pts[0], Convert.ToInt32(s.pts[1]), $"{s.t} (checklist)");
+        if (s.pts != null && !done) Add(s.pts[0], -Convert.ToInt32(s.pts[1]), null);
+    }
+
+    private void Roadmap()
+    {
+        foreach (var ph in _d.phases)
+        {
+            var steps = Steps(ph);
+            if (steps.Count == 0) continue;
+            int done = steps.Count(s => Settings.Done.Contains(s.id));
+            Section($"{ph.name}   {done}/{steps.Count}");
+            foreach (var s in steps)
+            {
+                bool on = Settings.Done.Contains(s.id);
+                if (ImGui.Checkbox($"##{s.id}", ref on)) Mark(s, on);
+                ImGui.SameLine();
+                Text(on ? TextDim : TextOn, s.t, 380f);
+                if (!on) { Text(TextDim, "    " + s.h, 400f); if (!string.IsNullOrEmpty(s.pl)) Text(TextDim, "    Plugins: " + s.pl, 400f); }
+            }
+        }
+        Text(TextDim, "Ticking a step with a point reward adds it to the matching tree.");
+    }
+
+    private void CoreTree()
+    {
+        int core = Pts("core");
+        Section("NODE ORDER");
+        foreach (var o in _d.order)
+        {
+            bool reached = core >= Convert.ToInt32(o[1]);
+            Text(reached ? Green : TextOn, $"{(reached ? "[x]" : "[ ]")} {o[0]}  - {o[1]} pts total");
+            if (!reached) Text(TextDim, "      " + (string)o[2], 400f);
+        }
+        Section("STARTING PATHS (pick what your build handles)");
+        foreach (var p in _d.paths) Text(TextOn, $"{p[0]}: {p[1]} -> {p[2]}.  Good if {p[3]}", 430f);
+        Section("CHOICE NODES (switch any time)");
+        foreach (var c in _d.choices) { Text(TextOn, $"{c[0]}: safe pick {c[2]}"); Text(TextDim, "    " + (string)c[1], 400f); }
+    }
+
+    private void Mechanics()
+    {
+        Text(TextDim, "Fill one tree at a time. Abyss, Expedition and Ritual are the strong early picks.");
+        foreach (var t in _d.trees.Where(t => t.id != "core")) TreeRow(t, true);
+    }
+
+    private int _master;
+
+    private void Masters()
+    {
+        for (int i = 0; i < _d.masters.Count; i++)
+        {
+            if (i > 0) ImGui.SameLine();
+            var each = _d.masters[i];
+            if (Pill($"{each.name} {each.steps.Count(x => Settings.Done.Contains(x.id))}/{each.steps.Count}", _master == i, "master" + i)) _master = i;
+        }
+        _headerBottom = ImGui.GetCursorScreenPos().Y; // these buttons stay usable too
+        var m = _d.masters[_master];
+        Text(TextDim, "Find them: " + m.where, 430f);
+        Text(TextDim, "Best for: " + m.best, 430f);
+        Section("STEPS (1 point each)");
+        bool nextShown = false;
+        foreach (var step in m.steps)
+        {
+            bool on = Settings.Done.Contains(step.id);
+            if (ImGui.Checkbox($"##{step.id}", ref on)) { if (on) Settings.Done.Add(step.id); else Settings.Done.Remove(step.id); }
+            ImGui.SameLine();
+            Text(on ? TextDim : nextShown ? TextOn : Gold, step.t, 400f);
+            if (on) continue;
+            nextShown = true;
+            Text(TextDim, "    " + step.h, 420f);
+        }
+        Section("GOOD PICKS");
+        foreach (var pick in m.picks) Text(TextOn, "- " + pick, 430f);
+        Section("HOW MASTERS WORK");
+        foreach (var rule in _d.masterRules) Text(TextDim, "- " + rule, 430f);
+    }
+
+    private void Info()
+    {
+        Section("WHERE POINTS COME FROM");
+        foreach (var s in _d.sources) Text(TextOn, $"{s[0]}: {s[1]}  ({s[2]})", 430f);
+        Section("TIPS");
+        foreach (var t in _d.tips) Text(TextDim, "- " + t, 430f);
+        Section("AUTO TRACKING");
+        Text(TextDim, "Open your Atlas tree and the plugin reads each tree's counter (like 6/75) and your unspent points. Without that the core tree falls back to the node count. Arbiter of Ash/Divinity, Xesht, The Bodach and Tangmazu kills are counted automatically. Mechanic trees otherwise use the + buttons or the Roadmap ticks.", 430f);
+    }
+
+    //~~~~~| SETTINGS |~~~~~
+    public override void DrawSettings()
+    {
+        ImGui.PushStyleColor(ImGuiCol.FrameBg, TitleBg);
+        ImGui.PushStyleColor(ImGuiCol.CheckMark, Accent);
+        bool a = Settings.ShowPanel, b = Settings.AutoTrack, c = Settings.RelayLabels, h = Settings.HideOnHover, g = Settings.UseGameCount;
+        if (ImGui.Checkbox("Read core tree progress from the game", ref g)) Settings.UseGameCount = g;
+        if (ImGui.Checkbox("Show guide panel", ref a)) Settings.ShowPanel = a;
+        if (ImGui.Checkbox("Auto-count pinnacle and Arbiter kills", ref b)) Settings.AutoTrack = b;
+        if (ImGui.Checkbox("Hide the panel while the cursor is over its text (hold Ctrl to keep it)", ref h)) Settings.HideOnHover = h;
+        if (ImGui.Checkbox("Label Precursor Relays in maps", ref c)) Settings.RelayLabels = c;
+        if (Pill("Reset all progress", false, "reset")) { Settings.Points.Clear(); Settings.Done.Clear(); Settings.Log.Clear(); Settings.Seen.Clear(); Settings.Unspent = -1; Settings.AtlasUnlocked = false; }
+        ImGui.Separator();
+        Text(TextDim, "Open your Atlas tree, then press this so I can wire up exact point reading. It writes AtlasProbe.txt in the plugin folder.", 400f);
+        if (Pill("Run Atlas probe", false, "probe")) Probe();
+        if (Pill("Run probe 2 (node ids and panel text)", false, "probe2")) Probe2();
+        if (_probeMsg != "") Text(TextDim, _probeMsg, 400f);
+        ImGui.PopStyleColor(2);
+    }
+
+    // Dumps the allocated node ids, the visible text of the Atlas tree panel, and any Atlas-related game file tables
+    private void Probe2()
+    {
+        var sb = new StringBuilder();
+        try
+        {
+            var ids = GameController.IngameState.ServerData.AtlasPassiveSkillIds;
+            sb.AppendLine("AtlasPassiveSkillIds (" + ids.Count + "): " + string.Join(",", ids));
+            var panel = GameController.IngameState.IngameUi.AtlasTreePanel;
+            sb.AppendLine($"AtlasTreePanel visible={panel.IsVisible} children={panel.ChildCount}");
+            int n = 0;
+            void Walk(Element e, int d)
+            {
+                if (e == null || d > 8 || n > 800) return;
+                n++;
+                var t = e.Text;
+                if (!string.IsNullOrWhiteSpace(t)) sb.AppendLine($"{new string(' ', d)}[{d}] {t.Replace("\n", " ")}");
+                var kids = e.Children;
+                if (kids != null) foreach (var k in kids) Walk(k, d + 1);
+            }
+            Walk(panel, 0);
+            var files = GameController.Files;
+            foreach (var m in files.GetType().GetProperties().Cast<System.Reflection.MemberInfo>().Concat(files.GetType().GetFields()))
+                if (m.Name.Contains("Atlas", StringComparison.OrdinalIgnoreCase)) sb.AppendLine("Files." + m.Name);
+            File.WriteAllText(Path.Combine(DirectoryFullName, "AtlasProbe2.txt"), sb.ToString());
+            _probeMsg = "Saved AtlasProbe2.txt. Open the Atlas tree first for the best result, then send it to me.";
+        }
+        catch (Exception e) { _probeMsg = "Probe 2 failed: " + e.Message; }
+    }
+
+    private void Probe()
+    {
+        var sb = new StringBuilder();
+        void Dump(string label, object obj, int depth)
+        {
+            if (obj == null || depth > 2) return;
+            sb.AppendLine($"== {label} ({obj.GetType().FullName})");
+            foreach (var p in obj.GetType().GetProperties())
+            {
+                try
+                {
+                    bool atlas = p.Name.Contains("Atlas", StringComparison.OrdinalIgnoreCase) || p.PropertyType.Name.Contains("Atlas", StringComparison.OrdinalIgnoreCase);
+                    if (depth == 0 || atlas) sb.AppendLine($"  {p.Name} : {p.PropertyType.Name}");
+                    if (!atlas || p.GetIndexParameters().Length > 0) continue;
+                    var v = p.GetValue(obj);
+                    sb.AppendLine($"    value = {(v is ICollection col ? "count " + col.Count : v)}");
+                    if (v != null && !v.GetType().IsPrimitive && v is not string) Dump(label + "." + p.Name, v, depth + 1);
+                }
+                catch (Exception e) { sb.AppendLine($"    ({p.Name} failed: {e.GetType().Name})"); }
+            }
+        }
+        try
+        {
+            Dump("ServerData", GameController.IngameState.ServerData, 0);
+            Dump("IngameUi", GameController.IngameState.IngameUi, 0);
+            Dump("Data", GameController.IngameState.Data, 0);
+            File.WriteAllText(Path.Combine(DirectoryFullName, "AtlasProbe.txt"), sb.ToString());
+            _probeMsg = "Saved AtlasProbe.txt. Send it to me.";
+        }
+        catch (Exception e) { _probeMsg = "Probe failed: " + e.Message; }
+    }
+}
