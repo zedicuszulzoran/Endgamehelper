@@ -1,0 +1,1169 @@
+{
+ "_note": "Craft adviser rules. min = worth keeping, top = strong roll. side: P prefix, S suffix, B either. Slots are checked in this order against the item's tags.",
+ "transmute": "Orb of Transmutation",
+ "augment": "Orb of Augmentation",
+ "regal": "Regal Orb",
+ "exalt": "Exalted Orb",
+ "blankSlots": [
+  "ring",
+  "amulet"
+ ],
+ "blankMinLevel": 65,
+ "essenceSlots": [
+  "ring",
+  "amulet",
+  "belt",
+  "boots",
+  "gloves",
+  "helmet",
+  "body_armour",
+  "shield"
+ ],
+ "essences": [
+  {
+   "name": "Greater Essence of Insulation",
+   "stat": "BaseFireDamageResistancePct",
+   "gives": "31-35% fire res"
+  },
+  {
+   "name": "Greater Essence of Thawing",
+   "stat": "BaseColdDamageResistancePct",
+   "gives": "31-35% cold res"
+  },
+  {
+   "name": "Greater Essence of Grounding",
+   "stat": "BaseLightningDamageResistancePct",
+   "gives": "31-35% lightning res"
+  }
+ ],
+ "goods": {
+  "ring": [
+   {
+    "name": "life",
+    "side": "P",
+    "stats": [
+     "BaseMaximumLife"
+    ],
+    "min": 80,
+    "top": 100
+   },
+   {
+    "name": "item rarity",
+    "side": "B",
+    "stats": [
+     "BaseItemFoundRarityPct"
+    ],
+    "min": 12,
+    "top": 15
+   },
+   {
+    "name": "attack damage",
+    "side": "P",
+    "stats": [
+     "AttackMaximumAddedPhysicalDamage",
+     "AttackMaximumAddedFireDamage",
+     "AttackMaximumAddedColdDamage",
+     "AttackMaximumAddedLightningDamage"
+    ],
+    "min": 20,
+    "top": 30
+   },
+   {
+    "name": "mana",
+    "side": "P",
+    "stats": [
+     "BaseMaximumMana"
+    ],
+    "min": 105,
+    "top": 125
+   },
+   {
+    "name": "cast speed",
+    "side": "S",
+    "stats": [
+     "BaseCastSpeedPct"
+    ],
+    "min": 15,
+    "top": 17
+   },
+   {
+    "name": "fire res",
+    "side": "S",
+    "stats": [
+     "BaseFireDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "cold res",
+    "side": "S",
+    "stats": [
+     "BaseColdDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "lightning res",
+    "side": "S",
+    "stats": [
+     "BaseLightningDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "chaos res",
+    "side": "S",
+    "stats": [
+     "BaseChaosDamageResistancePct",
+     "FireAndChaosDamageResistancePct",
+     "ColdAndChaosDamageResistancePct",
+     "LightningAndChaosDamageResistancePct"
+    ],
+    "min": 12,
+    "top": 17
+   },
+   {
+    "name": "all res",
+    "side": "S",
+    "stats": [
+     "BaseResistAllElementsPct"
+    ],
+    "min": 9,
+    "top": 12
+   }
+  ],
+  "amulet": [
+   {
+    "name": "life",
+    "side": "P",
+    "stats": [
+     "BaseMaximumLife"
+    ],
+    "min": 80,
+    "top": 100
+   },
+   {
+    "name": "item rarity",
+    "side": "B",
+    "stats": [
+     "BaseItemFoundRarityPct"
+    ],
+    "min": 12,
+    "top": 15
+   },
+   {
+    "name": "skill levels",
+    "side": "S",
+    "stats": [
+     "AllSkillGemLevel",
+     "AttackSkillGemLevel",
+     "SpellSkillGemLevel",
+     "MinionSkillGemLevel",
+     "MeleeSkillGemLevel",
+     "ProjectileSkillGemLevel"
+    ],
+    "min": 2,
+    "top": 3
+   },
+   {
+    "name": "spirit",
+    "side": "P",
+    "stats": [
+     "BaseSpiritFromEquipment"
+    ],
+    "min": 30,
+    "top": 40
+   },
+   {
+    "name": "crit damage",
+    "side": "S",
+    "stats": [
+     "BaseCriticalStrikeMultiplier"
+    ],
+    "min": 25,
+    "top": 30
+   },
+   {
+    "name": "energy shield",
+    "side": "P",
+    "stats": [
+     "BaseMaximumEnergyShield"
+    ],
+    "min": 50,
+    "top": 60
+   },
+   {
+    "name": "cast speed",
+    "side": "S",
+    "stats": [
+     "BaseCastSpeedPct"
+    ],
+    "min": 18,
+    "top": 21
+   },
+   {
+    "name": "fire res",
+    "side": "S",
+    "stats": [
+     "BaseFireDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "cold res",
+    "side": "S",
+    "stats": [
+     "BaseColdDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "lightning res",
+    "side": "S",
+    "stats": [
+     "BaseLightningDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "chaos res",
+    "side": "S",
+    "stats": [
+     "BaseChaosDamageResistancePct",
+     "FireAndChaosDamageResistancePct",
+     "ColdAndChaosDamageResistancePct",
+     "LightningAndChaosDamageResistancePct"
+    ],
+    "min": 12,
+    "top": 17
+   },
+   {
+    "name": "all res",
+    "side": "S",
+    "stats": [
+     "BaseResistAllElementsPct"
+    ],
+    "min": 9,
+    "top": 12
+   }
+  ],
+  "belt": [
+   {
+    "name": "life",
+    "side": "P",
+    "stats": [
+     "BaseMaximumLife"
+    ],
+    "min": 100,
+    "top": 120
+   },
+   {
+    "name": "item rarity",
+    "side": "B",
+    "stats": [
+     "BaseItemFoundRarityPct"
+    ],
+    "min": 12,
+    "top": 15
+   },
+   {
+    "name": "charm slots",
+    "side": "S",
+    "stats": [
+     "LocalCharmSlots"
+    ],
+    "min": 1,
+    "top": 2
+   },
+   {
+    "name": "fire res",
+    "side": "S",
+    "stats": [
+     "BaseFireDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "cold res",
+    "side": "S",
+    "stats": [
+     "BaseColdDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "lightning res",
+    "side": "S",
+    "stats": [
+     "BaseLightningDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "chaos res",
+    "side": "S",
+    "stats": [
+     "BaseChaosDamageResistancePct",
+     "FireAndChaosDamageResistancePct",
+     "ColdAndChaosDamageResistancePct",
+     "LightningAndChaosDamageResistancePct"
+    ],
+    "min": 12,
+    "top": 17
+   },
+   {
+    "name": "all res",
+    "side": "S",
+    "stats": [
+     "BaseResistAllElementsPct"
+    ],
+    "min": 9,
+    "top": 12
+   }
+  ],
+  "boots": [
+   {
+    "name": "move speed",
+    "side": "P",
+    "stats": [
+     "BaseMovementVelocityPct"
+    ],
+    "min": 30,
+    "top": 35
+   },
+   {
+    "name": "life",
+    "side": "P",
+    "stats": [
+     "BaseMaximumLife"
+    ],
+    "min": 80,
+    "top": 100
+   },
+   {
+    "name": "item rarity",
+    "side": "B",
+    "stats": [
+     "BaseItemFoundRarityPct"
+    ],
+    "min": 12,
+    "top": 15
+   },
+   {
+    "name": "% defences",
+    "side": "P",
+    "stats": [
+     "LocalPhysicalDamageReductionRatingPct",
+     "LocalEvasionRatingPct",
+     "LocalEnergyShieldPct",
+     "LocalArmourAndEvasionPct",
+     "LocalArmourAndEnergyShieldPct",
+     "LocalEvasionAndEnergyShieldPct"
+    ],
+    "min": 60,
+    "top": 80
+   },
+   {
+    "name": "fire res",
+    "side": "S",
+    "stats": [
+     "BaseFireDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "cold res",
+    "side": "S",
+    "stats": [
+     "BaseColdDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "lightning res",
+    "side": "S",
+    "stats": [
+     "BaseLightningDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "chaos res",
+    "side": "S",
+    "stats": [
+     "BaseChaosDamageResistancePct",
+     "FireAndChaosDamageResistancePct",
+     "ColdAndChaosDamageResistancePct",
+     "LightningAndChaosDamageResistancePct"
+    ],
+    "min": 12,
+    "top": 17
+   },
+   {
+    "name": "all res",
+    "side": "S",
+    "stats": [
+     "BaseResistAllElementsPct"
+    ],
+    "min": 9,
+    "top": 12
+   }
+  ],
+  "gloves": [
+   {
+    "name": "life",
+    "side": "P",
+    "stats": [
+     "BaseMaximumLife"
+    ],
+    "min": 80,
+    "top": 100
+   },
+   {
+    "name": "item rarity",
+    "side": "B",
+    "stats": [
+     "BaseItemFoundRarityPct"
+    ],
+    "min": 12,
+    "top": 15
+   },
+   {
+    "name": "attack damage",
+    "side": "P",
+    "stats": [
+     "AttackMaximumAddedPhysicalDamage",
+     "AttackMaximumAddedFireDamage",
+     "AttackMaximumAddedColdDamage",
+     "AttackMaximumAddedLightningDamage"
+    ],
+    "min": 20,
+    "top": 30
+   },
+   {
+    "name": "attack speed",
+    "side": "S",
+    "stats": [
+     "AttackSpeedPct"
+    ],
+    "min": 12,
+    "top": 14
+   },
+   {
+    "name": "skill levels",
+    "side": "S",
+    "stats": [
+     "AllSkillGemLevel",
+     "AttackSkillGemLevel",
+     "SpellSkillGemLevel",
+     "MinionSkillGemLevel",
+     "MeleeSkillGemLevel",
+     "ProjectileSkillGemLevel"
+    ],
+    "min": 2,
+    "top": 2
+   },
+   {
+    "name": "% defences",
+    "side": "P",
+    "stats": [
+     "LocalPhysicalDamageReductionRatingPct",
+     "LocalEvasionRatingPct",
+     "LocalEnergyShieldPct",
+     "LocalArmourAndEvasionPct",
+     "LocalArmourAndEnergyShieldPct",
+     "LocalEvasionAndEnergyShieldPct"
+    ],
+    "min": 60,
+    "top": 80
+   },
+   {
+    "name": "fire res",
+    "side": "S",
+    "stats": [
+     "BaseFireDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "cold res",
+    "side": "S",
+    "stats": [
+     "BaseColdDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "lightning res",
+    "side": "S",
+    "stats": [
+     "BaseLightningDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "chaos res",
+    "side": "S",
+    "stats": [
+     "BaseChaosDamageResistancePct",
+     "FireAndChaosDamageResistancePct",
+     "ColdAndChaosDamageResistancePct",
+     "LightningAndChaosDamageResistancePct"
+    ],
+    "min": 12,
+    "top": 17
+   },
+   {
+    "name": "all res",
+    "side": "S",
+    "stats": [
+     "BaseResistAllElementsPct"
+    ],
+    "min": 9,
+    "top": 12
+   }
+  ],
+  "helmet": [
+   {
+    "name": "life",
+    "side": "P",
+    "stats": [
+     "BaseMaximumLife"
+    ],
+    "min": 100,
+    "top": 120
+   },
+   {
+    "name": "item rarity",
+    "side": "B",
+    "stats": [
+     "BaseItemFoundRarityPct"
+    ],
+    "min": 12,
+    "top": 15
+   },
+   {
+    "name": "skill levels",
+    "side": "S",
+    "stats": [
+     "AllSkillGemLevel",
+     "AttackSkillGemLevel",
+     "SpellSkillGemLevel",
+     "MinionSkillGemLevel",
+     "MeleeSkillGemLevel",
+     "ProjectileSkillGemLevel"
+    ],
+    "min": 2,
+    "top": 2
+   },
+   {
+    "name": "spirit",
+    "side": "P",
+    "stats": [
+     "BaseSpiritFromEquipment"
+    ],
+    "min": 20,
+    "top": 30
+   },
+   {
+    "name": "% defences",
+    "side": "P",
+    "stats": [
+     "LocalPhysicalDamageReductionRatingPct",
+     "LocalEvasionRatingPct",
+     "LocalEnergyShieldPct",
+     "LocalArmourAndEvasionPct",
+     "LocalArmourAndEnergyShieldPct",
+     "LocalEvasionAndEnergyShieldPct"
+    ],
+    "min": 60,
+    "top": 80
+   },
+   {
+    "name": "fire res",
+    "side": "S",
+    "stats": [
+     "BaseFireDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "cold res",
+    "side": "S",
+    "stats": [
+     "BaseColdDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "lightning res",
+    "side": "S",
+    "stats": [
+     "BaseLightningDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "chaos res",
+    "side": "S",
+    "stats": [
+     "BaseChaosDamageResistancePct",
+     "FireAndChaosDamageResistancePct",
+     "ColdAndChaosDamageResistancePct",
+     "LightningAndChaosDamageResistancePct"
+    ],
+    "min": 12,
+    "top": 17
+   },
+   {
+    "name": "all res",
+    "side": "S",
+    "stats": [
+     "BaseResistAllElementsPct"
+    ],
+    "min": 9,
+    "top": 12
+   }
+  ],
+  "body_armour": [
+   {
+    "name": "life",
+    "side": "P",
+    "stats": [
+     "BaseMaximumLife"
+    ],
+    "min": 120,
+    "top": 150
+   },
+   {
+    "name": "spirit",
+    "side": "P",
+    "stats": [
+     "BaseSpiritFromEquipment"
+    ],
+    "min": 40,
+    "top": 50
+   },
+   {
+    "name": "% defences",
+    "side": "P",
+    "stats": [
+     "LocalPhysicalDamageReductionRatingPct",
+     "LocalEvasionRatingPct",
+     "LocalEnergyShieldPct",
+     "LocalArmourAndEvasionPct",
+     "LocalArmourAndEnergyShieldPct",
+     "LocalEvasionAndEnergyShieldPct"
+    ],
+    "min": 60,
+    "top": 80
+   },
+   {
+    "name": "fire res",
+    "side": "S",
+    "stats": [
+     "BaseFireDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "cold res",
+    "side": "S",
+    "stats": [
+     "BaseColdDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "lightning res",
+    "side": "S",
+    "stats": [
+     "BaseLightningDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "chaos res",
+    "side": "S",
+    "stats": [
+     "BaseChaosDamageResistancePct",
+     "FireAndChaosDamageResistancePct",
+     "ColdAndChaosDamageResistancePct",
+     "LightningAndChaosDamageResistancePct"
+    ],
+    "min": 12,
+    "top": 17
+   },
+   {
+    "name": "all res",
+    "side": "S",
+    "stats": [
+     "BaseResistAllElementsPct"
+    ],
+    "min": 9,
+    "top": 12
+   }
+  ],
+  "shield": [
+   {
+    "name": "life",
+    "side": "P",
+    "stats": [
+     "BaseMaximumLife"
+    ],
+    "min": 100,
+    "top": 120
+   },
+   {
+    "name": "skill levels",
+    "side": "S",
+    "stats": [
+     "AllSkillGemLevel",
+     "AttackSkillGemLevel",
+     "SpellSkillGemLevel",
+     "MinionSkillGemLevel",
+     "MeleeSkillGemLevel",
+     "ProjectileSkillGemLevel"
+    ],
+    "min": 2,
+    "top": 2
+   },
+   {
+    "name": "% defences",
+    "side": "P",
+    "stats": [
+     "LocalPhysicalDamageReductionRatingPct",
+     "LocalEvasionRatingPct",
+     "LocalEnergyShieldPct",
+     "LocalArmourAndEvasionPct",
+     "LocalArmourAndEnergyShieldPct",
+     "LocalEvasionAndEnergyShieldPct"
+    ],
+    "min": 60,
+    "top": 80
+   },
+   {
+    "name": "fire res",
+    "side": "S",
+    "stats": [
+     "BaseFireDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "cold res",
+    "side": "S",
+    "stats": [
+     "BaseColdDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "lightning res",
+    "side": "S",
+    "stats": [
+     "BaseLightningDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "chaos res",
+    "side": "S",
+    "stats": [
+     "BaseChaosDamageResistancePct",
+     "FireAndChaosDamageResistancePct",
+     "ColdAndChaosDamageResistancePct",
+     "LightningAndChaosDamageResistancePct"
+    ],
+    "min": 12,
+    "top": 17
+   },
+   {
+    "name": "all res",
+    "side": "S",
+    "stats": [
+     "BaseResistAllElementsPct"
+    ],
+    "min": 9,
+    "top": 12
+   }
+  ],
+  "focus": [
+   {
+    "name": "life",
+    "side": "P",
+    "stats": [
+     "BaseMaximumLife"
+    ],
+    "min": 100,
+    "top": 120
+   },
+   {
+    "name": "skill levels",
+    "side": "S",
+    "stats": [
+     "AllSkillGemLevel",
+     "AttackSkillGemLevel",
+     "SpellSkillGemLevel",
+     "MinionSkillGemLevel",
+     "MeleeSkillGemLevel",
+     "ProjectileSkillGemLevel"
+    ],
+    "min": 2,
+    "top": 2
+   },
+   {
+    "name": "spell damage",
+    "side": "P",
+    "stats": [
+     "SpellDamagePct"
+    ],
+    "min": 50,
+    "top": 70
+   },
+   {
+    "name": "% defences",
+    "side": "P",
+    "stats": [
+     "LocalPhysicalDamageReductionRatingPct",
+     "LocalEvasionRatingPct",
+     "LocalEnergyShieldPct",
+     "LocalArmourAndEvasionPct",
+     "LocalArmourAndEnergyShieldPct",
+     "LocalEvasionAndEnergyShieldPct"
+    ],
+    "min": 60,
+    "top": 80
+   },
+   {
+    "name": "fire res",
+    "side": "S",
+    "stats": [
+     "BaseFireDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "cold res",
+    "side": "S",
+    "stats": [
+     "BaseColdDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "lightning res",
+    "side": "S",
+    "stats": [
+     "BaseLightningDamageResistancePct"
+    ],
+    "min": 21,
+    "top": 31
+   },
+   {
+    "name": "chaos res",
+    "side": "S",
+    "stats": [
+     "BaseChaosDamageResistancePct",
+     "FireAndChaosDamageResistancePct",
+     "ColdAndChaosDamageResistancePct",
+     "LightningAndChaosDamageResistancePct"
+    ],
+    "min": 12,
+    "top": 17
+   },
+   {
+    "name": "all res",
+    "side": "S",
+    "stats": [
+     "BaseResistAllElementsPct"
+    ],
+    "min": 9,
+    "top": 12
+   }
+  ],
+  "quiver": [
+   {
+    "name": "life",
+    "side": "P",
+    "stats": [
+     "BaseMaximumLife"
+    ],
+    "min": 80,
+    "top": 100
+   },
+   {
+    "name": "skill levels",
+    "side": "S",
+    "stats": [
+     "AllSkillGemLevel",
+     "AttackSkillGemLevel",
+     "SpellSkillGemLevel",
+     "MinionSkillGemLevel",
+     "MeleeSkillGemLevel",
+     "ProjectileSkillGemLevel"
+    ],
+    "min": 2,
+    "top": 2
+   },
+   {
+    "name": "attack damage",
+    "side": "P",
+    "stats": [
+     "AttackMaximumAddedPhysicalDamage",
+     "AttackMaximumAddedFireDamage",
+     "AttackMaximumAddedColdDamage",
+     "AttackMaximumAddedLightningDamage"
+    ],
+    "min": 25,
+    "top": 35
+   },
+   {
+    "name": "attack speed",
+    "side": "S",
+    "stats": [
+     "AttackSpeedPct"
+    ],
+    "min": 10,
+    "top": 13
+   },
+   {
+    "name": "crit damage",
+    "side": "S",
+    "stats": [
+     "BaseCriticalStrikeMultiplier"
+    ],
+    "min": 25,
+    "top": 30
+   },
+   {
+    "name": "crit chance",
+    "side": "S",
+    "stats": [
+     "CriticalStrikeChancePct"
+    ],
+    "min": 25,
+    "top": 32
+   },
+   {
+    "name": "bow damage",
+    "side": "P",
+    "stats": [
+     "DamagePctWithBowSkills"
+    ],
+    "min": 40,
+    "top": 50
+   }
+  ],
+  "weapon": [
+   {
+    "name": "% physical",
+    "side": "P",
+    "stats": [
+     "LocalPhysicalDamagePct"
+    ],
+    "min": 110,
+    "top": 150
+   },
+   {
+    "name": "flat physical",
+    "side": "P",
+    "stats": [
+     "LocalMaximumAddedPhysicalDamage"
+    ],
+    "min": 30,
+    "top": 40
+   },
+   {
+    "name": "elemental damage",
+    "side": "P",
+    "stats": [
+     "LocalMaximumAddedFireDamage",
+     "LocalMaximumAddedColdDamage",
+     "LocalMaximumAddedLightningDamage"
+    ],
+    "min": 80,
+    "top": 130
+   },
+   {
+    "name": "attack speed",
+    "side": "S",
+    "stats": [
+     "LocalAttackSpeedPct"
+    ],
+    "min": 17,
+    "top": 23
+   },
+   {
+    "name": "crit damage",
+    "side": "S",
+    "stats": [
+     "LocalCriticalStrikeMultiplier"
+    ],
+    "min": 25,
+    "top": 30
+   },
+   {
+    "name": "skill levels",
+    "side": "S",
+    "stats": [
+     "AllSkillGemLevel",
+     "AttackSkillGemLevel",
+     "SpellSkillGemLevel",
+     "MinionSkillGemLevel",
+     "MeleeSkillGemLevel",
+     "ProjectileSkillGemLevel"
+    ],
+    "min": 3,
+    "top": 4
+   },
+   {
+    "name": "spell damage",
+    "side": "P",
+    "stats": [
+     "SpellDamagePct"
+    ],
+    "min": 80,
+    "top": 110
+   },
+   {
+    "name": "cast speed",
+    "side": "S",
+    "stats": [
+     "BaseCastSpeedPct"
+    ],
+    "min": 22,
+    "top": 26
+   }
+  ],
+  "jewel": [
+   {
+    "name": "mana on kill",
+    "side": "S",
+    "stats": [
+     "RecoverPctMaximumManaOnKill",
+     "MaximumManaPctGainedOnKill"
+    ],
+    "min": 2,
+    "top": 2
+   },
+   {
+    "name": "life on kill",
+    "side": "S",
+    "stats": [
+     "RecoverPctMaximumLifeOnKill",
+     "LifePctGainedOnKill"
+    ],
+    "min": 2,
+    "top": 2
+   },
+   {
+    "name": "% energy shield",
+    "side": "P",
+    "stats": [
+     "MaximumEnergyShieldPct"
+    ],
+    "min": 12,
+    "top": 15
+   },
+   {
+    "name": "area",
+    "side": "B",
+    "stats": [
+     "BaseSkillAreaOfEffectPct"
+    ],
+    "min": 5,
+    "top": 6
+   },
+   {
+    "name": "projectile damage",
+    "side": "P",
+    "stats": [
+     "ProjectileDamagePct"
+    ],
+    "min": 10,
+    "top": 14
+   },
+   {
+    "name": "elemental damage",
+    "side": "P",
+    "stats": [
+     "ElementalDamagePct"
+    ],
+    "min": 8,
+    "top": 12
+   },
+   {
+    "name": "cold damage",
+    "side": "P",
+    "stats": [
+     "ColdDamagePct"
+    ],
+    "min": 9,
+    "top": 13
+   },
+   {
+    "name": "spell damage",
+    "side": "P",
+    "stats": [
+     "SpellDamagePct"
+    ],
+    "min": 10,
+    "top": 14
+   },
+   {
+    "name": "minion damage",
+    "side": "P",
+    "stats": [
+     "MinionDamagePct"
+    ],
+    "min": 10,
+    "top": 14
+   },
+   {
+    "name": "attack speed",
+    "side": "S",
+    "stats": [
+     "AttackSpeedPct"
+    ],
+    "min": 3,
+    "top": 4
+   },
+   {
+    "name": "cast speed",
+    "side": "S",
+    "stats": [
+     "BaseCastSpeedPct"
+    ],
+    "min": 3,
+    "top": 4
+   }
+  ]
+ }
+}

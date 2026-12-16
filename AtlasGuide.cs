@@ -40,6 +40,7 @@ public class AtlasGuideSettings : ISettings
     public HashSet<string> Done { get; set; } = new();
     public List<string> Log { get; set; } = new();
     public RouteSettings Route { get; set; } = new();
+    public CraftSettings Craft { get; set; } = new();
 }
 
 public class Tree { public string id, name, hub, boss, note; public int max, good; }
@@ -66,10 +67,15 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
     private static readonly Vector4 TextDim = new(0.55f, 0.57f, 0.62f, 1f);
     private static readonly Vector4 Gold = new(0.98f, 0.82f, 0.10f, 1f);
     private static readonly Vector4 Green = new(0.30f, 0.85f, 0.45f, 1f);
-    private static readonly string[] Tabs = { "Overview", "Roadmap", "Core tree", "Mechanics", "Masters", "Info" };
+    private static readonly string[] Tabs = { "Overview", "Roadmap", "Core tree", "Mechanics", "Masters", "Info", "Money" };
+    private const int TabsPerRow = 6;
     private const string EndgameTown = "G_Endgame_Town";
 
     private Data _d;
+    private MoneyPlan _money;
+    private LivePrices _prices;
+    private CraftAdvisor _crafting;
+    private DateTime _craftErrorAt;
     private const int MaxPanelDepth = 8;
     private const int MaxPanelElements = 1500;
     private DateTime _nextScan;
@@ -86,12 +92,20 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         // atlas.json is built into the dll (see the csproj), because ExileCore2 runs plugins from Plugins\Temp without loose data files
         try
         {
-            using var reader = new StreamReader(typeof(AtlasGuide).Assembly.GetManifestResourceStream("atlas.json")
-                ?? throw new FileNotFoundException("not built into the plugin"));
-            _d = JsonConvert.DeserializeObject<Data>(reader.ReadToEnd());
+            _d = Load<Data>("atlas.json");
+            _money = Load<MoneyPlan>("money.json");
+            _prices = new LivePrices(GameController);
+            _crafting = new CraftAdvisor(GameController, Graphics, Load<CraftData>("craft.json"), _prices);
         }
-        catch (Exception e) { LogError($"EndgameHelper: could not load atlas.json: {e.Message}"); return false; }
+        catch (Exception e) { LogError($"EndgameHelper: could not load its data: {e.Message}"); return false; }
         return true;
+    }
+
+    private static T Load<T>(string file)
+    {
+        using var reader = new StreamReader(typeof(AtlasGuide).Assembly.GetManifestResourceStream(file)
+            ?? throw new FileNotFoundException(file + " is not built into the plugin"));
+        return JsonConvert.DeserializeObject<T>(reader.ReadToEnd());
     }
 
     public override void AreaChange(AreaInstance area) { _relay = null; }
@@ -224,6 +238,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             Graphics.DrawText("Precursor Relay: activate for +1 core point", s, Color.Gold);
         }
         DrawRoute();
+        DrawCraftAdvice();
         if (Settings.ShowPanel && InEndgameHub() && !StashOpen() && !(Settings.HideWithWindows && PanelGuard.GameWindowOpen(GameController)) && !HiddenByHover()) DrawPanel();
     }
 
@@ -252,6 +267,18 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             AtlasRoute.DrawPicks(Graphics, GameController.IngameState.IngameUi.AtlasTreePanel, _d.picks, Settings.Route);
         }
         catch { /* the tree is still opening */ }
+    }
+
+    private void DrawCraftAdvice()
+    {
+        try { _crafting.Draw(Settings.Craft); }
+        catch (Exception e)
+        {
+            // The item can vanish mid-read. Logged at most once a minute so a real fault still shows up.
+            if (DateTime.Now < _craftErrorAt) return;
+            _craftErrorAt = DateTime.Now.AddMinutes(1);
+            LogError($"EndgameHelper craft advice: {e.Message}");
+        }
     }
 
     private bool StashOpen()
@@ -354,7 +381,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             if (Settings.HideOnHover) Text(TextDim, "Hides when you point at the text. Hold Ctrl to tick boxes.");
             for (int i = 0; i < Tabs.Length; i++)
             {
-                if (i > 0) ImGui.SameLine();
+                if (i > 0 && i != TabsPerRow) ImGui.SameLine();
                 if (Pill(Tabs[i], Settings.Tab == i, "tab" + i)) Settings.Tab = i;
             }
             _headerBottom = ImGui.GetCursorScreenPos().Y;
@@ -366,6 +393,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
                 case 2: CoreTree(); break;
                 case 3: Mechanics(); break;
                 case 4: Masters(); break;
+                case 6: Money(); break;
                 default: Info(); break;
             }
         }
@@ -385,6 +413,9 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             if (ImGui.SmallButton("Mark done##next")) Mark(next, true);
         }
         else Text(Green, "Roadmap complete.");
+
+        var earn = _money.steps.FirstOrDefault(s => !MoneyPlan.IsDone(s, Settings.Done, Pts));
+        if (earn != null) { Section("NEXT FOR MONEY"); Text(Gold, earn.t); Text(TextDim, "Full plan and what to sell: Money tab."); }
 
         int core = Pts("core");
         var node = _d.order.FirstOrDefault(o => Convert.ToInt32(o[1]) > core);
@@ -488,6 +519,35 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         foreach (var rule in _d.masterRules) Text(TextDim, "- " + rule, 430f);
     }
 
+    private string Priced(string name) => _prices.InExalts(name) is { } ex ? $"{name} {ex:0.#} ex" : $"{name} (no price)";
+
+    private void Money()
+    {
+        int day = _money.Day(DateTime.UtcNow);
+        var phase = _money.Phase(day);
+        Section($"LEAGUE DAY {day}{(phase == null ? "" : "  -  " + phase.name)}");
+        if (phase == null) Text(TextDim, "This plan has run out. Ask for a fresh one.");
+        else foreach (var task in phase.@do)
+        {
+            Text(Gold, task.t, 430f);
+            if (task.prices != null) Text(TextDim, "    " + string.Join(", ", task.prices.Select(Priced)), 420f);
+        }
+        Section("STEPS, IN ORDER");
+        bool nextShown = false;
+        foreach (var step in _money.steps)
+        {
+            bool done = MoneyPlan.IsDone(step, Settings.Done, Pts), on = done;
+            if (ImGui.Checkbox($"##{step.id}", ref on)) { if (on) Settings.Done.Add(step.id); else Settings.Done.Remove(step.id); }
+            ImGui.SameLine();
+            Text(done ? TextDim : nextShown ? TextOn : Gold, step.t, 400f);
+            if (done) continue;
+            nextShown = true;
+            Text(TextDim, "    " + step.h, 420f);
+            if (step.prices != null) Text(TextDim, "    Now: " + string.Join(", ", step.prices.Select(Priced)), 420f);
+        }
+        Text(TextDim, "Prices are live from NinjaPricer. What to sell or hold comes from past leagues, so check before you hold anything dear.", 430f);
+    }
+
     private void Info()
     {
         Section("WHERE POINTS COME FROM");
@@ -514,6 +574,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         if (ImGui.Checkbox("Hide the panel while a game window is open (inventory, Atlas, passive tree...)", ref win)) Settings.HideWithWindows = win;
         if (ImGui.Checkbox("Label Precursor Relays in maps", ref c)) Settings.RelayLabels = c;
         AtlasRoute.DrawSettings(Settings.Route);
+        CraftAdvisor.DrawSettings(Settings.Craft);
         if (Pill("Reset all progress", false, "reset")) { Settings.Points.Clear(); Settings.Done.Clear(); Settings.Log.Clear(); Settings.Seen.Clear(); Settings.Unspent = -1; Settings.AtlasUnlocked = false; }
         ImGui.Separator();
         Text(TextDim, "Open your Atlas tree, then press this so I can wire up exact point reading. It writes AtlasProbe.txt in the plugin folder.", 400f);

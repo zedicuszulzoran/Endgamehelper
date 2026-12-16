@@ -10,6 +10,8 @@ An ExileCore2 (Path of Exile 2) plugin that guides you through the 1.0 endgame.
 - **Atlas tree route:** circles your next points on the open Atlas tree, joins them with lines and marks which option to pick. It only draws, and never clicks or spends points.
 - **Mechanics:** where each mechanic's points come from.
 - **Masters:** how to unlock every Hilda, Doryani and Jado point, with good picks for each.
+- **Craft advice:** hover an item in town or your hideout to see the cheapest next crafting step, or whether to list or vendor it.
+- **Money:** what to farm, sell and hold for the current day of the league.
 - Reads your Atlas points from the game when you open each tree.
 - Only shows in your hideout and the endgame town, never in maps or the campaign.
 - Gets out of the way when your stash or another big game window is open.
@@ -26,4 +28,6 @@ An ExileCore2 (Path of Exile 2) plugin that guides you through the 1.0 endgame.
 
 - Ritual and Temple both have 36 points and no name on screen, so set those two with the + and - buttons.
 - The folder and settings file are still called AtlasGuide, the plugin's first name, so existing settings keep working.
+- Prices come from the NinjaPricer plugin. Without it, advice still shows but says "price unknown".
+- Craft rules are in `craft.json` and the money plan is in `money.json`. The plan is written for an Ice Shot bow build in week 1 of Conquerors of Wraeclast.
 - Guide text lives in `atlas.json`. Restart ExileCore2 after editing it.

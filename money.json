@@ -1,0 +1,123 @@
+{
+ "_note": "Money tab. Days count from league start. auto = tree:points that ticks the step by itself. prices = items looked up live in NinjaPricer.",
+ "leagueStartUtc": "2026-12-11T19:00:00Z",
+ "lastDay": 60,
+ "steps": [
+  {
+   "id": "cash1",
+   "t": "Cap fire resistance and level your gems",
+   "h": "Two Greater Desert Runes (boots and helmet), then your level 18 Ice Shot. Deaths cost more than any farm makes."
+  },
+  {
+   "id": "cash2",
+   "t": "Stop running tier 6 maps: step up to 11, 12, then 13",
+   "h": "You already clear 11 and 12 in 4 to 5 minutes. Greater and Perfect orbs don't drop in low-tier maps. Combine 3 spare Waystones into the next tier."
+  },
+  {
+   "id": "cash3",
+   "t": "Fill the core Atlas tree first",
+   "h": "Prioritise Fortress icon maps and quest maps over extra farming. Every later map pays more.",
+   "auto": "core:75"
+  },
+  {
+   "id": "cash4",
+   "t": "Add one or two cheap Abyss tablets to every map",
+   "h": "Fast-clear builds suit Abyss. Seal every pit. Extra Abysses is the mod to want. Keep tablets cheap: two good mods is enough.",
+   "prices": [
+    "Abyss Tablet"
+   ]
+  },
+  {
+   "id": "cash5",
+   "t": "Fill the Abyss tree",
+   "h": "Vile Treasures: Omens. Balance of Power: Amanamu. If the rares are too hard, use Ulaman for currency chests instead.",
+   "auto": "abyss:35"
+  },
+  {
+   "id": "cash6",
+   "t": "Pull Amanamu's Void rares out of the dark cloud before killing them",
+   "h": "That's where the two best omens come from. Freeze them once they're outside it.",
+   "prices": [
+    "Omen of Light",
+    "Omen of Abyssal Echoes"
+   ]
+  },
+  {
+   "id": "cash7",
+   "t": "At tier 15: Grand Expedition chest runs",
+   "h": "Buy Logbooks, use an alched tier 15 Waystone, blast yellow chests and skip long Remnant chains. Run 5 and count your profit before buying more.",
+   "prices": [
+    "Expedition Logbook"
+   ]
+  }
+ ],
+ "phases": [
+  {
+   "from": 1,
+   "to": 7,
+   "name": "Week 1",
+   "do": [
+    {
+     "t": "SELL every day. These usually fall fast",
+     "prices": [
+      "Preserved Collarbone",
+      "Preserved Rib",
+      "Preserved Jawbone",
+      "Greater Essence of Opulence",
+      "Orb of Chance"
+     ]
+    },
+    {
+     "t": "HOLD one or two of each. These rose in past leagues",
+     "prices": [
+      "Omen of Light",
+      "Omen of Sinistral Annulment",
+      "Omen of Dextral Annulment"
+     ]
+    },
+    {
+     "t": "SPEND spare Exalted Orbs on gear and maps. They lose value against Divines",
+     "prices": [
+      "Divine Orb"
+     ]
+    }
+   ]
+  },
+  {
+   "from": 8,
+   "to": 20,
+   "name": "Weeks 2 and 3",
+   "do": [
+    {
+     "t": "SELL catalysts that popular builds use",
+     "prices": [
+      "Reaver Catalyst",
+      "Sibilant Catalyst",
+      "Tul's Catalyst"
+     ]
+    },
+    {
+     "t": "SELL part of your held omens. Don't wait for the very top",
+     "prices": [
+      "Omen of Light"
+     ]
+    }
+   ]
+  },
+  {
+   "from": 21,
+   "to": 60,
+   "name": "Week 4 on",
+   "do": [
+    {
+     "t": "SELL the rest of your held omens, bones and fragments",
+     "prices": [
+      "Omen of Light",
+      "Ancient Jawbone",
+      "Ancient Rib"
+     ]
+    }
+   ]
+  }
+ ]
+}
