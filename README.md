@@ -7,10 +7,12 @@ An ExileCore2 (Path of Exile 2) plugin that guides you through the 1.0 endgame.
 - **Overview:** your next step, your next core Atlas node, and points in each Atlas tree.
 - **Roadmap:** a checklist from your first Waystones to your second mechanic.
 - **Core tree:** suggested node order, starting paths and choice nodes.
+- **Atlas tree route:** circles your next points on the open Atlas tree, joins them with lines and marks which option to pick. It only draws, and never clicks or spends points.
 - **Mechanics:** where each mechanic's points come from.
 - **Masters:** how to unlock every Hilda, Doryani and Jado point, with good picks for each.
 - Reads your Atlas points from the game when you open each tree.
 - Only shows in your hideout and the endgame town, never in maps or the campaign.
+- Gets out of the way when your stash or another big game window is open.
 - Hides while you point at its text, so it never blocks your view. The tabs always work, and holding **Ctrl** keeps the whole panel up so you can tick boxes.
 
 ## Install

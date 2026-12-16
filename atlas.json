@@ -467,5 +467,263 @@
   "You can take more than one option from the same row.",
   "Master points are separate from your Atlas tree points.",
   "Dying once in one of Jado's anomaly maps ends that attempt, and you need a new Waystone."
+ ],
+ "route": [
+  {
+   "id": 64838,
+   "from": 59620,
+   "name": "Nemesis Rising",
+   "why": "Choose option 4: Rarity"
+  },
+  {
+   "id": 62781,
+   "from": 59620,
+   "name": "Grass Adept",
+   "why": "6% pack size"
+  },
+  {
+   "id": 46509,
+   "from": 62781,
+   "name": "Eons of Escalation",
+   "why": "75% more rare packs, 10% more Waystones from bosses"
+  },
+  {
+   "id": 16895,
+   "from": 23851,
+   "name": "Water Adept",
+   "why": "20% more magic packs"
+  },
+  {
+   "id": 21512,
+   "from": 64838,
+   "name": "Mutating Monsters",
+   "why": "Rares get more mods, 10% more Waystones. Skip for now if you die a lot"
+  },
+  {
+   "id": 16758,
+   "from": 21512,
+   "name": "The Journey Ahead",
+   "why": "Choose option 3: Rarity"
+  },
+  {
+   "id": 14747,
+   "from": 21512,
+   "name": "Forest Adept",
+   "why": "30% more rare packs"
+  },
+  {
+   "id": 1621,
+   "from": 14747,
+   "name": "Eons of Domination",
+   "why": "20% boss rarity, 10% more Waystones from bosses"
+  },
+  {
+   "id": 56321,
+   "from": 23851,
+   "name": "Seasonal Blessing",
+   "why": "Shrine buffs 50% stronger and longer"
+  },
+  {
+   "id": 35678,
+   "from": 56321,
+   "name": "Divined Blessing",
+   "why": "Choose option 1: Seeking Shrines (rarity)"
+  },
+  {
+   "id": 36527,
+   "from": 40290,
+   "name": "Overlord's Influence",
+   "why": "Choose option 3: Azmeri Spirit"
+  },
+  {
+   "id": 55675,
+   "from": 36527,
+   "name": "The Chosen Path",
+   "why": "Choose option 3: Azmeri Spirits"
+  },
+  {
+   "id": 32649,
+   "from": 55675,
+   "name": "Overlord's Domain",
+   "why": "Choose option 3: Rogue Exile"
+  },
+  {
+   "id": 9447,
+   "from": 25703,
+   "name": "Delwyn's Tracking",
+   "why": "More Azmeri spirits, 10% rarity from touched monsters"
+  },
+  {
+   "id": 47296,
+   "from": 9447,
+   "name": "Light of the Draíocht",
+   "why": "20% rarity from possessed monsters"
+  },
+  {
+   "id": 52081,
+   "from": 36527,
+   "name": "Healing the Land",
+   "why": "Cleansed monsters can drop Fracturing Orbs. You may need the Burning Monolith done first"
+  },
+  {
+   "id": 58273,
+   "from": 52081,
+   "name": "Environment of the Exceptional",
+   "why": "Exceptional armour and weapons can drop"
+  },
+  {
+   "id": 13897,
+   "from": 58273,
+   "name": "Cataclysm's Wake",
+   "why": "More mods on corrupted rares. Needs the Burning Monolith done"
+  },
+  {
+   "id": 717,
+   "from": 52081,
+   "name": "Grass Mastery",
+   "why": "Choose option 2: Perfect Currency"
+  },
+  {
+   "id": 39067,
+   "from": 717,
+   "name": "Civil Turmoil",
+   "why": "6% pack size and more rares in cities"
+  },
+  {
+   "id": 50672,
+   "from": 39067,
+   "name": "Adversary's Hoard",
+   "why": "Better strongboxes, goes with the one you have"
+  },
+  {
+   "id": 56668,
+   "from": 50672,
+   "name": "Matriarch's Power",
+   "why": "12% rarity, 15% more boss loot"
+  },
+  {
+   "id": 23554,
+   "from": 56668,
+   "name": "Divine Power",
+   "why": "8% chance to keep tablet charges"
+  },
+  {
+   "id": 29194,
+   "from": 23554,
+   "name": "Patriarch's Power",
+   "why": "2% rarity for every waystone mod"
+  }
+ ],
+ "picks": [
+  {
+   "id": 64838,
+   "option": 4,
+   "text": "Rarity"
+  },
+  {
+   "id": 16758,
+   "option": 3,
+   "text": "Rarity"
+  },
+  {
+   "id": 52474,
+   "option": 2,
+   "text": "Magic pack size"
+  },
+  {
+   "id": 35678,
+   "option": 1,
+   "text": "Seeking Shrines (rarity)"
+  },
+  {
+   "id": 36527,
+   "option": 3,
+   "text": "Azmeri Spirit"
+  },
+  {
+   "id": 32649,
+   "option": 3,
+   "text": "Rogue Exile"
+  },
+  {
+   "id": 55675,
+   "option": 3,
+   "text": "Azmeri Spirits"
+  },
+  {
+   "id": 39487,
+   "option": 3,
+   "text": "Vivid Spirits"
+  },
+  {
+   "id": 45795,
+   "option": 2,
+   "text": "Spirits stay out"
+  },
+  {
+   "id": 26531,
+   "option": 1,
+   "text": "Sacred Spirits"
+  },
+  {
+   "id": 14472,
+   "option": 2,
+   "text": "Extra boss reward"
+  },
+  {
+   "id": 1242,
+   "option": 2,
+   "text": "Dexterity"
+  },
+  {
+   "id": 64253,
+   "option": 3,
+   "text": "Jewellery"
+  },
+  {
+   "id": 717,
+   "option": 2,
+   "text": "Perfect Currency"
+  },
+  {
+   "id": 39795,
+   "option": 3,
+   "text": "Rarity"
+  },
+  {
+   "id": 2427,
+   "option": 1,
+   "text": "Currency"
+  },
+  {
+   "id": 54111,
+   "option": 3,
+   "text": "Effectiveness"
+  },
+  {
+   "id": 49430,
+   "option": 3,
+   "text": "Pack size"
+  },
+  {
+   "id": 5401,
+   "option": 3,
+   "text": "Rare monsters"
+  },
+  {
+   "id": 35272,
+   "option": 3,
+   "text": "Azmeri Spirits"
+  },
+  {
+   "id": 62587,
+   "option": 3,
+   "text": "Strongboxes"
+  },
+  {
+   "id": 45387,
+   "option": 2,
+   "text": "Duplicated monsters"
+  }
  ]
 }

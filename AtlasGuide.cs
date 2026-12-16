@@ -29,6 +29,8 @@ public class AtlasGuideSettings : ISettings
     public bool AutoTrack { get; set; } = true;
     public bool RelayLabels { get; set; }
     public bool HideOnHover { get; set; } = true;
+    public bool HideWithStash { get; set; } = true;
+    public bool HideWithWindows { get; set; } = true;
     public bool UseGameCount { get; set; } = true;
     public Dictionary<string, int> Seen { get; set; } = new();
     public int Unspent { get; set; } = -1;
@@ -37,6 +39,7 @@ public class AtlasGuideSettings : ISettings
     public Dictionary<string, int> Points { get; set; } = new();
     public HashSet<string> Done { get; set; } = new();
     public List<string> Log { get; set; } = new();
+    public RouteSettings Route { get; set; } = new();
 }
 
 public class Tree { public string id, name, hub, boss, note; public int max, good; }
@@ -46,6 +49,7 @@ public class MStep { public string id, t, h; }
 public class Master { public string name, where, best; public List<MStep> steps; public List<string> picks; }
 public class Data
 {
+    public List<RouteNode> route; public List<OptionPick> picks;
     public List<Master> masters; public List<string> masterRules;
     public List<Tree> trees; public Dictionary<string, object[]> pinnacles; public List<Phase> phases;
     public List<object[]> order, paths, choices, sources; public List<string> tips;
@@ -219,7 +223,8 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             var s = GameController.IngameState.Camera.WorldToScreen(_relay.Value);
             Graphics.DrawText("Precursor Relay: activate for +1 core point", s, Color.Gold);
         }
-        if (Settings.ShowPanel && InEndgameHub() && !HiddenByHover()) DrawPanel();
+        DrawRoute();
+        if (Settings.ShowPanel && InEndgameHub() && !StashOpen() && !(Settings.HideWithWindows && PanelGuard.GameWindowOpen(GameController)) && !HiddenByHover()) DrawPanel();
     }
 
     // Only your hideout (once you have the Atlas) and the endgame town. Never in maps or the campaign.
@@ -228,6 +233,32 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         var area = GameController.Area?.CurrentArea;
         if (area == null || GameController.IsLoading) return false;
         return area.IsHideout ? Settings.AtlasUnlocked : string.Equals(area.Area?.Id, EndgameTown, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private HashSet<int> AtlasNodes() => GameController.IngameState.ServerData.AtlasPassiveSkillIds.Select(x => (int)x).ToHashSet();
+
+    private RouteNode NextRouteNode()
+    {
+        try { return _d.route == null ? null : AtlasRoute.Upcoming(_d.route, AtlasNodes(), 1).FirstOrDefault(); }
+        catch { return null; }
+    }
+
+    private void DrawRoute()
+    {
+        if (GameController.IsLoading) return;
+        try
+        {
+            AtlasRoute.Draw(Graphics, GameController.IngameState.IngameUi.AtlasTreePanel, _d.route, AtlasNodes(), Settings.Route);
+            AtlasRoute.DrawPicks(Graphics, GameController.IngameState.IngameUi.AtlasTreePanel, _d.picks, Settings.Route);
+        }
+        catch { /* the tree is still opening */ }
+    }
+
+    private bool StashOpen()
+    {
+        if (!Settings.HideWithStash) return false;
+        var ui = GameController.IngameState.IngameUi;
+        return ui.StashElement?.IsVisible == true || ui.GuildStashElement?.IsVisible == true;
     }
 
     private Vector2 _panelPos, _panelSize;
@@ -358,7 +389,9 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         int core = Pts("core");
         var node = _d.order.FirstOrDefault(o => Convert.ToInt32(o[1]) > core);
         Section("NEXT CORE NODE");
-        if (node != null) { Text(TextOn, $"{node[0]}  (at {node[1]} points)"); Text(TextDim, (string)node[2]); }
+        var step = NextRouteNode();
+        if (step != null) { Text(Gold, step.name); Text(TextDim, step.why + ". Open your Atlas tree to see it circled."); }
+        else if (node != null) { Text(TextOn, $"{node[0]}  (at {node[1]} points)"); Text(TextDim, (string)node[2]); }
         else Text(TextOn, core >= 75 ? "Core tree full. Pick one mechanic." : "Top of the priority list reached. Fill the rest in any order.");
 
         Section("POINTS");
@@ -475,7 +508,12 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         if (ImGui.Checkbox("Show guide panel", ref a)) Settings.ShowPanel = a;
         if (ImGui.Checkbox("Auto-count pinnacle and Arbiter kills", ref b)) Settings.AutoTrack = b;
         if (ImGui.Checkbox("Hide the panel while the cursor is over its text (hold Ctrl to keep it)", ref h)) Settings.HideOnHover = h;
+        bool st = Settings.HideWithStash;
+        if (ImGui.Checkbox("Hide the panel while your stash is open", ref st)) Settings.HideWithStash = st;
+        bool win = Settings.HideWithWindows;
+        if (ImGui.Checkbox("Hide the panel while a game window is open (inventory, Atlas, passive tree...)", ref win)) Settings.HideWithWindows = win;
         if (ImGui.Checkbox("Label Precursor Relays in maps", ref c)) Settings.RelayLabels = c;
+        AtlasRoute.DrawSettings(Settings.Route);
         if (Pill("Reset all progress", false, "reset")) { Settings.Points.Clear(); Settings.Done.Clear(); Settings.Log.Clear(); Settings.Seen.Clear(); Settings.Unspent = -1; Settings.AtlasUnlocked = false; }
         ImGui.Separator();
         Text(TextDim, "Open your Atlas tree, then press this so I can wire up exact point reading. It writes AtlasProbe.txt in the plugin folder.", 400f);
