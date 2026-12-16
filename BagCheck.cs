@@ -27,6 +27,8 @@ public class BagCheckSettings
     public float MoveY { get; set; }
     public Vector4 ButtonColor { get; set; } = new(0.27f, 0.9f, 0.39f, 1f);
     public float WordSize { get; set; } = TextSize.Default;
+    public bool ShowTip { get; set; } = true;
+    public float TipSize { get; set; } = TextSize.Default;
     public float FrameThickness { get; set; } = 3f;
 }
 
@@ -77,14 +79,43 @@ public class BagCheck
         var button = Spot(settings, bag);
         if (!Covered(button)) DrawButton(button, settings);
         if (Clicked(button)) { _on = !_on; _refreshAt = default; }
-        if (!_on) return;
+        if (_on) DrawMarks(settings, Covered);
+        if (!Covered(button)) DrawTip(button, settings); // last, so it's on top of the marks
+    }
 
+    private void DrawMarks(BagCheckSettings settings, Func<RectangleF, bool> covered)
+    {
         if (DateTime.Now >= _refreshAt)
         {
             _refreshAt = DateTime.Now + RefreshEvery; // items move, and an orb changes one in place
             _marks = Marks();
         }
-        foreach (var mark in _marks.Where(m => !Covered(m.Spot))) DrawMark(mark.Spot, mark.Word, mark.Color, settings);
+        foreach (var mark in _marks.Where(m => !covered(m.Spot))) DrawMark(mark.Spot, mark.Word, mark.Color, settings);
+    }
+
+    private bool UnderMouse(RectangleF spot)
+    {
+        var cursor = System.Windows.Forms.Cursor.Position;
+        return spot.Contains(new Vector2(cursor.X, cursor.Y) - _game.Window.GetWindowRectangleTimeCache.TopLeft);
+    }
+
+    private void DrawTip(RectangleF button, BagCheckSettings settings)
+    {
+        if (!settings.ShowTip || !UnderMouse(button)) return;
+        string[] lines = ["CHECK MY BAG", _on ? "Click to hide the words on your items." : "Marks every item with what to do:", .. _on ? Array.Empty<string>() : ["craft, sell, check, keep or vendor.", "It never moves or sells anything."]];
+        const float pad = 10f, gap = 8f;
+        var color = ToColor(settings.ButtonColor);
+        using var _ = TextSize.Use(_graphics, settings.TipSize);
+        var sizes = lines.Select(l => _graphics.MeasureText(l)).ToList();
+        float line = sizes.Max(s => s.Y) + 2, width = sizes.Max(s => s.X) + pad * 2, height = line * lines.Length + pad * 2;
+
+        // Above the button, or below it when there's no room
+        float x = Math.Clamp(button.Center.X - width / 2, 0f, Math.Max(0f, _game.Window.GetWindowRectangleTimeCache.Width - width));
+        float y = button.Top - height - gap >= 0 ? button.Top - height - gap : button.Bottom + gap;
+        var box = new RectangleF(x, y, width, height);
+        _graphics.DrawBox(box, WordBack);
+        _graphics.DrawFrame(box, color, 2);
+        for (int i = 0; i < lines.Length; i++) _graphics.DrawText(lines[i], new Vector2(x + pad, y + pad + i * line), i == 0 ? color : Color.White);
     }
 
     private RectangleF Spot(BagCheckSettings settings, RectangleF bag)
@@ -112,8 +143,7 @@ public class BagCheck
         bool pressed = down && !_wasDown;
         _wasDown = down;
         if (!pressed || ImGui.GetIO().WantCaptureMouse || !_game.Window.IsForeground()) return false;
-        var cursor = System.Windows.Forms.Cursor.Position;
-        return spot.Contains(new Vector2(cursor.X, cursor.Y) - _game.Window.GetWindowRectangleTimeCache.TopLeft);
+        return UnderMouse(spot);
     }
 
     private List<(RectangleF, string, Color)> Marks()
@@ -158,6 +188,8 @@ public class BagCheck
         s.MoveY = Slider("Move the button up or down", s.MoveY, -2000f, 2000f);
         s.FrameThickness = Slider("Item frame thickness", s.FrameThickness, 1f, 10f);
         s.WordSize = TextSize.Slider("Words on items", s.WordSize);
+        s.ShowTip = Box("Say what the button does when I hover it", s.ShowTip);
+        s.TipSize = TextSize.Slider("Button tooltip", s.TipSize);
     }
 
     private static bool Box(string label, bool value) { ImGui.Checkbox(label, ref value); return value; }
