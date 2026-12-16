@@ -39,7 +39,9 @@ public enum ItemKind { Normal, Magic, Rare, Unique }
 public record ItemFacts(string Slot, ItemKind Kind, bool Identified, bool Locked, int Level, List<ModFact> Mods, HashSet<string> ImplicitStats, string Base = null);
 
 public enum Verdict { Stop, Craft, Sell, Check }
-public record Advice(Verdict Verdict, string Title, List<string> Lines);
+/// <param name="Uses">What carries out this step, best first. Null when there's nothing to use.</param>
+/// <param name="IsGear">False for Waystones and Tablets.</param>
+public record Advice(Verdict Verdict, string Title, List<string> Lines, string[] Uses = null, bool IsGear = true);
 
 /// <summary>Decides the next step for gear: craft it, price check and sell it, or vendor it. Knows nothing about the game, so it can be tested on its own.</summary>
 public static class CraftAdvice
@@ -56,7 +58,7 @@ public static class CraftAdvice
 
         var age = data.Age(day);
         if (!data.goods.TryGetValue(item.Slot, out var goods)) return null;
-        if (!item.Identified) return new(Verdict.Check, "IDENTIFY IT FIRST", []);
+        if (!item.Identified) return new(Verdict.Check, "IDENTIFY IT FIRST", [], ["Scroll of Wisdom"]);
 
         string Cost(params string[] names)
         {
@@ -82,7 +84,7 @@ public static class CraftAdvice
         {
             case ItemKind.Normal:
                 if (data.blankSlots.Contains(item.Slot) && item.Level >= data.blankMinLevel)
-                    return new(Verdict.Craft, $"STEP 1: TRANSMUTE IT ({Cost(data.transmute)})", ["A cheap gamble. Most will miss.", NextLook]);
+                    return new(Verdict.Craft, $"STEP 1: TRANSMUTE IT ({Cost(data.transmute)})", ["A cheap gamble. Most will miss.", NextLook], [data.transmute]);
                 if (item.Level >= data.topBaseLevel) return new(Verdict.Check, "PRICE CHECK IT", [$"Plain, but item level {item.Level}. Good bases this high can sell as they are.", "No similar ones selling: vendor it."]);
                 return new(Verdict.Stop, Vendor, ["Plain items like this rarely repay the orbs."]);
 
@@ -90,7 +92,7 @@ public static class CraftAdvice
                 if (good == 0) return new(Verdict.Stop, Vendor, [found]);
                 bool needPrefix = !item.Mods[0].IsPrefix;
                 var want = goods.Where(g => g.side == "B" || g.side == (needPrefix ? "P" : "S")).Take(4).Select(g => $"{g.name} {g.min}+");
-                return new(Verdict.Craft, $"STEP 2: AUGMENT IT ({Cost(data.augment)})", [found, $"Adds a {(needPrefix ? "prefix" : "suffix")}. Good ones to hit:", "  " + string.Join(", ", want), "Miss: vendor it."]);
+                return new(Verdict.Craft, $"STEP 2: AUGMENT IT ({Cost(data.augment)})", [found, $"Adds a {(needPrefix ? "prefix" : "suffix")}. Good ones to hit:", "  " + string.Join(", ", want), "Miss: vendor it."], [data.augment]);
 
             case ItemKind.Magic:
                 if (good < GoodToCraft) return new(Verdict.Stop, Vendor, [found, "One good mod isn't enough to build on."]);
@@ -99,7 +101,7 @@ public static class CraftAdvice
                 if (essence != null) lines.Add($"Safer: {essence.name} ({Cost(essence.name)}) = {essence.gives}");
                 lines.Add($"{(essence != null ? "Cheaper" : "Use")}: Regal Orb ({Cost(data.regal)}), random mod");
                 lines.Add(NextLook);
-                return new(Verdict.Craft, "STEP 3: MAKE IT RARE", lines);
+                return new(Verdict.Craft, "STEP 3: MAKE IT RARE", lines, essence != null ? [essence.name, data.regal] : [data.regal]);
 
             default:
                 if (sells)
@@ -107,7 +109,7 @@ public static class CraftAdvice
                         ? [found, when, $"List it now, or gamble an Exalted Orb first ({Cost(data.exalt)}, {open} open)."]
                         : [found, when, "Search for similar items and match the cheapest."]);
                 if (good >= GoodToCraft && strong >= 1 && open > 0)
-                    return new(Verdict.Craft, $"STEP 4: EXALT IT ({Cost(data.exalt)})", [found, $"{open} open. A third good mod makes it sellable.", NextLook]);
+                    return new(Verdict.Craft, $"STEP 4: EXALT IT ({Cost(data.exalt)})", [found, $"{open} open. A third good mod makes it sellable.", NextLook], [data.exalt]);
                 return new(Verdict.Stop, Vendor, [found, open > 0 ? "Not good enough to spend more orbs on." : "It's full, so it can't be fixed cheaply."]);
         }
     }

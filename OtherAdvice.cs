@@ -38,12 +38,12 @@ public static class OtherAdvice
                 if (item.Tier < rules.keepWaystonesFrom) return new(Verdict.Check, "COMBINE IT", [$"Tier {item.Tier} is below what you run. Three make one of the next tier."]);
                 if (item.Locked || item.Rarity == ItemKind.Rare) return new(Verdict.Sell, "READY: RUN IT", [$"Tier {item.Tier}. Check its mods are safe for you first."]);
                 return item.Rarity == ItemKind.Normal
-                    ? new(Verdict.Craft, $"ALCH IT ({Cost(rules.alchemy)})", [$"Tier {item.Tier}. Then run it."])
-                    : new(Verdict.Craft, $"REGAL IT ({Cost(rules.regal)})", [$"Tier {item.Tier}. Then run it."]);
+                    ? new(Verdict.Craft, $"ALCH IT ({Cost(rules.alchemy)})", [$"Tier {item.Tier}. Then run it."], [rules.alchemy], false)
+                    : new(Verdict.Craft, $"REGAL IT ({Cost(rules.regal)})", [$"Tier {item.Tier}. Then run it."], [rules.regal], false);
 
             case OtherKind.Tablet:
-                if (!item.Locked && item.Rarity == ItemKind.Normal) return new(Verdict.Craft, $"TRANSMUTE IT ({Cost(rules.transmute)})", [worth == null ? "Then hover it again." : $"Sells for about {worth} plain. Then hover it again."]);
-                if (!item.Locked && item.Rarity == ItemKind.Magic && item.ModCount < 2) return new(Verdict.Craft, $"AUGMENT IT ({Cost(rules.augment)})", ["Then use it or sell it."]);
+                if (!item.Locked && item.Rarity == ItemKind.Normal) return new(Verdict.Craft, $"TRANSMUTE IT ({Cost(rules.transmute)})", [worth == null ? "Then hover it again." : $"Sells for about {worth} plain. Then hover it again."], [rules.transmute], false);
+                if (!item.Locked && item.Rarity == ItemKind.Magic && item.ModCount < 2) return new(Verdict.Craft, $"AUGMENT IT ({Cost(rules.augment)})", ["Then use it or sell it."], [rules.augment], false);
                 return item.Price >= rules.stackSellFrom
                     ? new(Verdict.Sell, $"USE IT OR SELL IT ({worth})", ["That's the usual price. Good mods can be worth more."])
                     : new(Verdict.Check, "USE IT" + (worth == null ? "" : $" ({worth})"), ["Too cheap to bother selling."]);

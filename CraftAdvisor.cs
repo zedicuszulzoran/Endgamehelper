@@ -179,6 +179,15 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
         return ReadOther(item, mods, type) is { } other ? OtherAdvice.For(other, data.other, prices.InExalts, data.Age(leagueDay()).uniqueSellFrom) : null;
     }
 
+    /// <summary>"Sell|USE IT OR SELL IT (12 ex)|12.3|why" for this many of a stackable item, or empty when its price isn't known.</summary>
+    public string StackAdvice(string name, int count)
+    {
+        if (prices.InExalts(name) is not { } each) return "";
+        var facts = new OtherFacts(OtherKind.Priced, ItemKind.Normal, false, 0, 0, each * count, prices.Trend(name));
+        var advice = OtherAdvice.For(facts, data.other, prices.InExalts, data.Age(leagueDay()).uniqueSellFrom);
+        return advice == null ? "" : string.Join("|", advice.Verdict, advice.Title, (each * count).ToString(System.Globalization.CultureInfo.InvariantCulture), advice.Lines.FirstOrDefault() ?? "");
+    }
+
     private string Slot(BaseItemType type)
     {
         var tags = (type.Tags ?? []).Concat(type.MoreTagsFromPath ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);

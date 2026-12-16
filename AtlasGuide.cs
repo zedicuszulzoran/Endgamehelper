@@ -47,6 +47,7 @@ public class AtlasGuideSettings : ISettings
     public RouteSettings Route { get; set; } = new();
     public CraftSettings Craft { get; set; } = new();
     public BagCheckSettings BagCheck { get; set; } = new();
+    public CraftButtonSettings CraftButton { get; set; } = new();
     public PanelTextSizes TextSizes { get; set; } = new();
 }
 
@@ -106,6 +107,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
     private LivePrices _prices;
     private CraftAdvisor _crafting;
     private BagCheck _bagCheck;
+    private CraftButton _craftButton;
     private DateTime _craftErrorAt;
     private const int MaxPanelDepth = 8;
     private const int MaxPanelElements = 1500;
@@ -127,10 +129,13 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             _prices = new LivePrices(GameController);
             _crafting = new CraftAdvisor(GameController, Graphics, LoadOwn<CraftData>("craft.json"), _prices, LeagueDay);
             _bagCheck = new BagCheck(GameController, Graphics, ConfigDirectory, item => _crafting.Advise(item));
+            _craftButton = new CraftButton(GameController, Graphics, ConfigDirectory, item => _crafting.Advise(item), _prices.InExalts);
         }
         catch (Exception e) { LogError($"EndgameHelper: could not load its data: {e.Message}"); return false; }
         // ExileMaps asks for this, so maps with your mechanic are worth more on the route
         GameController.PluginBridge.SaveMethod("EndgameHelper.GetMechanics", () => Settings.Enable.Value && Following?.search is { Length: > 0 } word ? new[] { word } : Array.Empty<string>());
+        // ExchangeHelper asks for this, so its sell list follows the same rules as the hover advice
+        GameController.PluginBridge.SaveMethod("EndgameHelper.GetStackAdvice", (string name, int count) => Settings.Enable.Value ? _crafting.StackAdvice(name, count) : "");
         return true;
     }
 
@@ -430,6 +435,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         try
         {
             _bagCheck.Draw(Settings.BagCheck);
+            _craftButton.Draw(Settings.CraftButton, _bagCheck.Place);
             _crafting.Draw(Settings.Craft);
         }
         catch (Exception e)
@@ -869,6 +875,8 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         CraftAdvisor.DrawSettings(Settings.Craft);
         Section("BAG CHECK BUTTON");
         BagCheck.DrawSettings(Settings.BagCheck);
+        Section("CRAFT BUTTON");
+        CraftButton.DrawSettings(Settings.CraftButton);
         if (Pill("Reset all progress", false, "reset")) { Settings.Points.Clear(); Settings.Done.Clear(); Settings.Log.Clear(); Settings.Seen.Clear(); Settings.Unspent = -1; Settings.AtlasUnlocked = false; }
         ImGui.Separator();
         Text(TextDim, "Open your Atlas tree, then press this so I can wire up exact point reading. It writes AtlasProbe.txt in the plugin folder.", 400f);
