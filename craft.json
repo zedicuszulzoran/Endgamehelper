@@ -4,6 +4,11 @@
  "augment": "Orb of Augmentation",
  "regal": "Regal Orb",
  "exalt": "Exalted Orb",
+ "chanceBases": {
+  "Heavy Belt": "Headhunter",
+  "Utility Belt": "Mageblood",
+  "Stellar Amulet": "Astramentis"
+ },
  "blankSlots": [
   "ring",
   "amulet"

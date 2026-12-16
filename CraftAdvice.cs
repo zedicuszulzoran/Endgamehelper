@@ -26,6 +26,7 @@ public class CraftData
 
     public string transmute, augment, regal, exalt;
     public string[] blankSlots, essenceSlots;
+    public Dictionary<string, string> chanceBases; // plain items people buy to use an Orb of Chance on, and the unique they hope for
     public int blankMinLevel, topBaseLevel;
     public Dictionary<string, string> classSlots;
     public OtherRules other;
@@ -35,7 +36,7 @@ public class CraftData
 
 public record ModFact(bool IsPrefix, Dictionary<string, int> Stats);
 public enum ItemKind { Normal, Magic, Rare, Unique }
-public record ItemFacts(string Slot, ItemKind Kind, bool Identified, bool Locked, int Level, List<ModFact> Mods, HashSet<string> ImplicitStats);
+public record ItemFacts(string Slot, ItemKind Kind, bool Identified, bool Locked, int Level, List<ModFact> Mods, HashSet<string> ImplicitStats, string Base = null);
 
 public enum Verdict { Stop, Craft, Sell, Check }
 public record Advice(Verdict Verdict, string Title, List<string> Lines);
@@ -50,6 +51,9 @@ public static class CraftAdvice
     // price: orb or item name to its cost in Exalted Orbs, or null when unknown
     public static Advice For(ItemFacts item, CraftData data, Func<string, double?> price, int day)
     {
+        if (item is { Kind: ItemKind.Normal, Locked: false, Base: not null } && data.chanceBases?.TryGetValue(item.Base, out var target) == true)
+            return new(Verdict.Sell, "SELL IT TO PLAYERS", [$"People buy plain {item.Base}s to chance for {target}.", "Don't vendor it and don't use orbs on it.", "Search for the same plain base and match the cheapest."]);
+
         var age = data.Age(day);
         if (!data.goods.TryGetValue(item.Slot, out var goods)) return null;
         if (!item.Identified) return new(Verdict.Check, "IDENTIFY IT FIRST", []);

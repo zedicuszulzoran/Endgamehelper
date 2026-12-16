@@ -234,6 +234,29 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         }
     }
 
+    // Roadmap and money steps that are finished once all of these Fortress stops are
+    private static readonly Dictionary<string, string[]> QuestSteps = new()
+    {
+        ["p2a"] = ["The Burning Monolith"],
+        ["p2b"] = ["Western Enigma Chamber", "Eastern Enigma Chamber"],
+        ["p2c"] = ["The Burning Monolith"],
+        ["p2d"] = ["The Matriarch Halls", "The Patriarch Halls"],
+        ["p2f"] = ["The Origin Tower"],
+    };
+
+    // ExileMaps knows which Fortress stops are finished. No points are added here: those are read from the game.
+    private void TickQuestSteps()
+    {
+        var done = GameController.PluginBridge.GetMethod<Func<string[]>>("ExileMaps.GetQuestStopsDone")?.Invoke();
+        if (done == null) return;
+        foreach (var (step, stops) in QuestSteps)
+            if (stops.All(x => done.Contains(x, StringComparer.OrdinalIgnoreCase))) Settings.Done.Add(step);
+        var stats = GameController.Player?.Stats;
+        if (stats != null && stats.TryGetValue(GameStat.FireDamageResistancePct, out int fire) && fire >= FireCap) Settings.Done.Add("cash1");
+    }
+
+    private const int FireCap = 75;
+
     private string _masterTextSaved = "";
 
     // Ticks off a Master's steps from the points shown in their window. Each step gives one point.
@@ -331,6 +354,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             _nextPanel = DateTime.Now.AddSeconds(1);
             try { ScanPanel(); } catch { /* panel not ready */ }
             try { ScanMasters(); } catch { /* the Atlas is still opening */ }
+            try { TickQuestSteps(); } catch { /* ExileMaps is off or still loading */ }
             if (!Settings.AtlasUnlocked && SeesAtlas()) Settings.AtlasUnlocked = true;
         }
         if (DateTime.Now < _nextScan) return;

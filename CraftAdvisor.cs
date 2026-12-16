@@ -20,6 +20,7 @@ public class CraftSettings
     public bool Show { get; set; } = true;
     public bool OnlyInTown { get; set; } = true;
     public bool ShowVendor { get; set; } = true;
+    public bool SkipWorn { get; set; } = true;
     public float TitleSize { get; set; } = TextSize.Default;
     public float DetailSize { get; set; } = TextSize.Default;
 }
@@ -113,7 +114,7 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
         var hover = game.IngameState.UIHover?.AsObject<HoverItemIcon>();
         if (hover?.Item is not { IsValid: true } item || hover.Tooltip is not { IsVisible: true } tooltip) return;
         var tip = tooltip.GetClientRect();
-        if (tip.Width <= 0 || tip.Height <= 0) return;
+        if (tip.Width <= 0 || tip.Height <= 0 || (settings.SkipWorn && IsWorn(hover.GetClientRect()))) return;
 
         if (item.Address != _lastItem || DateTime.Now >= _refreshAt)
         {
@@ -123,6 +124,15 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
         }
         if (_advice == null || (_advice.Verdict == Verdict.Stop && !settings.ShowVendor)) return;
         Box(tip, _advice, settings);
+    }
+
+    // Worn gear is in the inventory window but outside the bag
+    private bool IsWorn(RectangleF item)
+    {
+        var panel = game.IngameState.IngameUi.InventoryPanel;
+        if (panel is not { IsVisible: true } || !panel.GetClientRect().Contains(item.Center)) return false;
+        var bag = panel[InventoryIndex.PlayerInventory]?.InventoryUIElement;
+        return bag != null && bag.GetClientRect() is { Width: > 0 } grid && !grid.Contains(item.Center);
     }
 
     private void Box(RectangleF tip, Advice advice, CraftSettings settings)
@@ -163,7 +173,7 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
         if (type == null) return null;
         var mods = item.GetComponent<Mods>();
         var slot = mods == null || mods.ItemRarity == ItemRarity.Unique ? null : Slot(type);
-        if (slot != null) return Read(item, mods, slot) is { } gear ? CraftAdvice.For(gear, data, prices.InExalts, leagueDay()) : null;
+        if (slot != null) return Read(item, mods, slot, type?.BaseName) is { } gear ? CraftAdvice.For(gear, data, prices.InExalts, leagueDay()) : null;
         return ReadOther(item, mods, type) is { } other ? OtherAdvice.For(other, data.other, prices.InExalts, data.Age(leagueDay()).uniqueSellFrom) : null;
     }
 
@@ -197,7 +207,7 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
         return new OtherFacts(kind.Value, rarity, locked, tier, mods?.ExplicitMods?.Count ?? 0, price, kind == OtherKind.Priced ? prices.Trend(type.BaseName) : "");
     }
 
-    private static ItemFacts Read(Entity item, Mods mods, string slot)
+    private static ItemFacts Read(Entity item, Mods mods, string slot, string baseName)
     {
         ItemKind? kind = mods.ItemRarity switch
         {
@@ -210,7 +220,7 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
             .Select(m => new ModFact(m.ModRecord.AffixType == ModType.Prefix, Stats(m))).ToList();
         var implicits = (mods.ImplicitMods ?? []).SelectMany(m => Stats(m).Keys).ToHashSet();
         bool locked = mods.IsMirrored || mods.IsSanctified || item.GetComponent<Base>()?.isCorrupted == true;
-        return new ItemFacts(slot, kind.Value, mods.Identified || kind == ItemKind.Normal, locked, mods.ItemLevel, explicits, implicits);
+        return new ItemFacts(slot, kind.Value, mods.Identified || kind == ItemKind.Normal, locked, mods.ItemLevel, explicits, implicits, baseName);
     }
 
     private static Dictionary<string, int> Stats(ItemMod mod)
@@ -229,6 +239,8 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
         if (ImGui.Checkbox("Show advice when I hover an item (craft, sell or vendor)", ref show)) s.Show = show;
         if (ImGui.Checkbox("Hover advice only in town and hideout", ref town)) s.OnlyInTown = town;
         if (ImGui.Checkbox("Also say when to vendor an item", ref vendor)) s.ShowVendor = vendor;
+        bool worn = s.SkipWorn;
+        if (ImGui.Checkbox("Say nothing about gear I'm wearing", ref worn)) s.SkipWorn = worn;
         s.TitleSize = TextSize.Slider("Advice title", s.TitleSize);
         s.DetailSize = TextSize.Slider("Advice details", s.DetailSize);
     }

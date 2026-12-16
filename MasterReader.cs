@@ -56,7 +56,7 @@ public static class MasterReader
             if (e == null || depth > MaxDepth + 2 || visited >= MaxElements || !e.IsVisible) return;
             visited++;
             var r = e.GetClientRect();
-            if (!string.IsNullOrEmpty(e.TextureName)) found.Add($"{new string(' ', depth)}{e.TextureName} | {r.X:0},{r.Y:0} {r.Width:0}x{r.Height:0}");
+            if (!string.IsNullOrEmpty(e.TextureNameRaw)) found.Add($"{new string(' ', depth)}{e.TextureNameRaw} | {r.X:0},{r.Y:0} {r.Width:0}x{r.Height:0}");
             if (e.ChildCount is 0 or > CrowdedFrom) return;
             foreach (var kid in e.Children) Walk(kid, depth + 1);
         }

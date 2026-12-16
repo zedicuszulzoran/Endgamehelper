@@ -15,7 +15,7 @@ public static class PanelGuard
             var ui = game.IngameState.IngameUi;
             return Open(ui.OpenLeftPanel) || Open(ui.OpenRightPanel) || Open(ui.WorldMap) || Open(ui.TreePanel) || Open(ui.AtlasTreePanel)
                 || Open(ui.StashElement) || Open(ui.GuildStashElement) || Open(ui.NpcDialog) || Open(ui.TradeWindow) || Open(ui.SellWindow)
-                || Open(ui.PurchaseWindow) || Open(ui.SettingsPanel) || Open(ui.ResurrectPanel)
+                || Open(ui.PurchaseWindow) || Open(ui.SettingsPanel) || Open(ui.MicrotransactionShopWindow) || Open(ui.ResurrectPanel)
                 || ui.FullscreenPanels?.Any(Open) == true || ui.LargePanels?.Any(Open) == true;
         }
         catch { return false; } // the game is still changing screens
