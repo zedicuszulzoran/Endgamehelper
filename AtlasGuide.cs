@@ -40,6 +40,7 @@ public class AtlasGuideSettings : ISettings
     public bool AtlasUnlocked { get; set; }
     public int Tab { get; set; }
     public Dictionary<string, int> MasterPoints { get; set; } = new(); // points earned, read from each Master's window
+    public Dictionary<string, int> MasterLeft { get; set; } = new(); // points not placed yet
     public Dictionary<string, int> Points { get; set; } = new();
     public HashSet<string> Done { get; set; } = new();
     public List<string> Log { get; set; } = new();
@@ -239,11 +240,16 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
     private void ScanMasters()
     {
         var ui = GameController.IngameState.IngameUi;
-        if (ui.WorldMap?.AtlasPanel?.IsVisible != true || ui.AtlasTreePanel?.IsVisible == true) return;
+        if (ui.WorldMap?.AtlasPanel?.IsVisible != true && ui.AtlasTreePanel?.IsVisible != true) return;
         var texts = MasterReader.Texts(ui, GameController.Window.GetWindowRectangleTimeCache.Height);
         if (MasterText.BeastsDone(texts) is { } beasts && beasts > Earned("Hilda")) TickMaster("Hilda", beasts);
         if (MasterText.Read(texts) is not { } found) { SaveUnreadMaster(texts); return; }
         TickMaster(found.Name, found.Earned);
+        if (Settings.MasterLeft.TryGetValue(found.Name, out var left) && left == found.Left) return;
+        Settings.MasterLeft[found.Name] = found.Left;
+        // Kept so the options you've taken can be ticked off too, once it's known how a lit one looks
+        Directory.CreateDirectory(ConfigDirectory);
+        File.WriteAllLines(Path.Combine(ConfigDirectory, $"master_pictures_{found.Name}.txt"), MasterReader.Pictures(ui));
     }
 
     private void TickMaster(string name, int earned)
@@ -270,6 +276,12 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
     private void MasterAdvice()
     {
         var goal = MasterText.Next(_d.masterPlan, Earned);
+        foreach (var m in _d.masters.Where(m => Settings.MasterLeft.GetValueOrDefault(m.name) > 0))
+        {
+            Section($"{m.name.ToUpperInvariant()}: {Settings.MasterLeft[m.name]} POINT{(Settings.MasterLeft[m.name] == 1 ? "" : "S")} TO PLACE");
+            int placed = Math.Max(0, Settings.MasterPoints.GetValueOrDefault(m.name) - Settings.MasterLeft[m.name]);
+            if (placed < m.picks.Count) Text(Gold, "Suggested: " + m.picks[placed], 430f);
+        }
         Section("NEXT MASTER");
         if (goal == null) Text(Green, "All Masters finished.");
         else
