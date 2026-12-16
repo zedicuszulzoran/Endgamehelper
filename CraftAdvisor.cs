@@ -9,6 +9,7 @@ using ExileCore2.PoEMemory.MemoryObjects;
 using ExileCore2.PoEMemory.Models;
 using ExileCore2.Shared.Enums;
 using Hexa.NET.ImGui;
+using Graphics = ExileCore2.Graphics;
 using RectangleF = ExileCore2.Shared.RectangleF;
 using Vector2 = System.Numerics.Vector2;
 
