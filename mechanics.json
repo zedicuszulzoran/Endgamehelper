@@ -8,30 +8,26 @@
    "search": "Expedition",
    "tree": "expedition",
    "rating": "Top pick",
-   "needs": "Tier 15 Waystones. Fast clear matters more than boss damage.",
-   "cost": "Low to medium: Logbooks, no Tablets",
+   "needs": "Tier 15 Waystones, fast clear",
+   "cost": "Low to medium",
    "setup": [
-    "Finish the main Fortress quests first. You don't need the whole Atlas tree for this.",
-    "Get to tier 15 Waystones.",
-    "Activate Doryani and take Stitch the Flesh for an extra revive.",
-    "On the Atlas tree choose option 1 on Swamp Mastery and Water Mastery (more from chests).",
-    "Buy about 5 Logbooks, run them all, count the profit, then decide whether to buy more."
+    "Finish the Fortress quests",
+    "Reach tier 15 Waystones",
+    "Doryani: take Stitch the Flesh",
+    "Swamp and Water Mastery: option 1",
+    "Buy 5 Logbooks, check the profit"
    ],
    "loop": [
-    "On the Atlas, head only for groups of 2 to 4 Grand Expeditions, or ones a map apart. Skip single ones 4 or 5 maps away.",
-    "Use a Logbook when you can, with an alched tier 15 Waystone. No Tablets on a Grand Expedition.",
-    "Aim the explosives at yellow currency chests. Reach as many as you can.",
-    "Always take mods that say the area contains a power rune or flux, and Verisium Remnants with 6 to 8 runes.",
-    "Skip other Remnants unless the reward is clearly worth the fight.",
-    "If you see the Fallen Stars rumour, follow it to Moor of the Fallen Skies.",
-    "On ordinary maps in between: two cheap Expedition Tablets, then go straight for the boss."
+    "Go to groups of 2 to 4 Grand Expeditions",
+    "Alched tier 15 + Logbook, no Tablets",
+    "Blow up the yellow chests",
+    "Take power rune, flux and 6 to 8 rune Remnants"
    ],
    "tablets": [
-    "Travel maps: two cheap Expedition Tablets",
-    "Grand Expedition: none"
+    "Maps in between: 2 cheap Expedition Tablets, boss only"
    ],
    "atlas": [
-    "Global item rarity is good here, because most of the money is in chests"
+    "Item rarity"
    ],
    "sell": [
     "Perfect Flux",
@@ -41,9 +37,10 @@
     "Void Flux"
    ],
    "avoid": [
-    "Mixing Tablet farming with Grand Expeditions early on",
-    "Chasing every Remnant",
-    "If the boss Vorana bugs out, log out and back in"
+    "Single Expeditions 4+ maps away",
+    "Other Remnants",
+    "Vorana stuck? Log out and in",
+    "Fallen Stars rumour: go to Moor of the Fallen Skies"
    ],
    "source": "BawLoch (16 Dec 2026), Conquest Capped"
   },
@@ -52,28 +49,27 @@
    "name": "Abyss",
    "search": "Abyss",
    "tree": "abyss",
-   "rating": "Top pick, best for a fast bow",
-   "needs": "Any fast-clearing build. Works before tier 15.",
-   "cost": "Low: cheap Abyss Tablets",
+   "rating": "Top pick for a fast bow",
+   "needs": "Fast clear, any tier",
+   "cost": "Low",
    "setup": [
-    "Take Balance of Power (Amanamu) and Vile Treasures (Omens) within your first 20 Abyss points.",
-    "On the core tree, choose additional rare monsters on Nemesis Rising once you're comfortable (option 3).",
-    "Buy a stack of cheap Abyss Tablets with extra Abysses.",
-    "When your Shrine choices are no longer needed, swap those points to Rogue Exiles."
+    "First 20 points: Balance of Power, Vile Treasures",
+    "Nemesis Rising: option 3 (more rares)",
+    "Buy cheap extra Abyss Tablets",
+    "Later: swap Shrines for Rogue Exiles"
    ],
    "loop": [
-    "Put Abyss Tablets on the map. Extra Abysses is the mod to want.",
-    "Follow every crack and close every pit. Don't leave one half done.",
-    "Pull Amanamu's Void rares out of the dark cloud, then kill them.",
-    "Kill any Rogue Exiles on the way: they drop rare gear.",
-    "Finish the map and go to the next one. Speed beats full clearing."
+    "Use extra Abyss Tablets",
+    "Close every pit",
+    "Pull Void rares out of the dark cloud",
+    "Kill Rogue Exiles on the way"
    ],
    "tablets": [
-    "Abyss Tablets with extra Abysses. Two good mods is plenty"
+    "Extra Abysses. 2 good mods is plenty"
    ],
    "atlas": [
-    "Extra rare monsters beat rarity for Abyss",
-    "If the rares are too hard, use Ulaman for currency chests instead"
+    "Extra rares beat rarity",
+    "Too hard? Use Ulaman for chests"
    ],
    "sell": [
     "Amanamu's Gaze",
@@ -87,7 +83,7 @@
    ],
    "avoid": [
     "Fighting inside the dark cloud",
-    "Expensive Tablets: they eat the profit"
+    "Expensive Tablets"
    ],
    "source": "Conquest Capped, Fubgun (16 Dec 2026)"
   },
@@ -97,24 +93,23 @@
    "search": "Powerful",
    "tree": "core",
    "rating": "Strong",
-   "needs": "Good single-target damage and the quickest way through a map.",
+   "needs": "Boss damage, quick maps",
    "cost": "Low",
    "setup": [
-    "Take Hilda's Mighty Prey, then use Hilda while you farm bosses.",
-    "Use your highest Waystone on Powerful Map Boss maps: those are what move you up a tier."
+    "Hilda: take Mighty Prey",
+    "Best Waystones on Powerful Boss maps"
    ],
    "loop": [
-    "Pick short maps with the boss close by. ExileMaps already prefers quick maps.",
-    "Run straight to the boss and kill it.",
-    "Pick up, leave, open the next map.",
-    "Great Beast maps marked by Hilda come first."
+    "Hilda's Great Beast maps first",
+    "Pick short maps",
+    "Run to the boss, kill it, leave"
    ],
    "tablets": [
-    "Overseer Tablets",
-    "A cheap Delirium Tablet as well, once their price settles"
+    "Overseer",
+    "Cheap Delirium"
    ],
    "atlas": [
-    "Eons of Domination and the boss points"
+    "Eons of Domination, boss points"
    ],
    "sell": [
     "Faded Crisis Fragment",
@@ -135,21 +130,20 @@
    "search": "Ritual",
    "tree": "ritual",
    "rating": "Strong",
-   "needs": "A build that can stand its ground. Harder for a fragile bow.",
-   "cost": "Medium: good Ritual Tablets",
+   "needs": "A build that can stand still",
+   "cost": "Medium",
    "setup": [
-    "Take Patient Devotion on the Ritual tree.",
-    "Buy Ritual Tablets with rerolls, better chance of omens, or cheaper deferring.",
-    "When your Shrine choices are no longer needed, swap those points to Summoning Circles."
+    "Ritual tree: Patient Devotion",
+    "Buy reroll, omen or defer Tablets",
+    "Later: swap Shrines for Summoning Circles"
    ],
    "loop": [
-    "Do the altars near the boss arena and Summoning Circles first: more monsters, more tribute.",
-    "Finish every altar before you spend tribute.",
-    "Look for omens first. If one is too expensive, defer it and it comes back cheaper.",
-    "Reroll only when nothing is worth deferring."
+    "Altars near the boss first",
+    "Finish every altar before spending",
+    "Buy omens, defer the dear ones"
    ],
    "tablets": [
-    "Ritual Tablets: rerolls, omen chance, cheaper deferring"
+    "Rerolls, omen chance, cheaper deferring"
    ],
    "atlas": [
     "Pack size beats rarity"
@@ -163,8 +157,8 @@
     "Omen of Whittling"
    ],
    "avoid": [
-    "Spending tribute on ordinary rares",
-    "Leaving altars undone"
+    "Tribute on ordinary rares",
+    "Rerolling before you defer"
    ],
    "source": "Conquest Capped"
   },
@@ -174,23 +168,23 @@
    "search": "Breach",
    "tree": "breach",
    "rating": "Steady",
-   "needs": "Very fast clear.",
-   "cost": "Low: three cheap Tablets",
+   "needs": "Very fast clear",
+   "cost": "Low",
    "setup": [
-    "Head for the Monastery of the Keepers: Breach points are around it.",
-    "Use the Genesis Tree's currency womb for Catalysts."
+    "Go to the Monastery of the Keepers",
+    "Genesis Tree: currency womb"
    ],
    "loop": [
-    "Three cheap Breach Tablets 'of the Flow' (Hiveblood) and a 6-mod Waystone.",
-    "Open the Breach and keep moving outward with its edge.",
-    "Spend Hiveblood before it reaches 100,000.",
-    "Save Catalysts and sell them in bulk. Sell spare Breachlord Sacs."
+    "3 Tablets 'of the Flow' + 6-mod Waystone",
+    "Follow the Breach's edge outward",
+    "Spend Hiveblood before 100,000",
+    "Sell Catalysts in bulk"
    ],
    "tablets": [
-    "Three cheap ones 'of the Flow' (Hiveblood)"
+    "3 cheap ones 'of the Flow'"
    ],
    "atlas": [
-    "Pack size and magic monsters"
+    "Pack size, magic monsters"
    ],
    "sell": [
     "Breachlord Sac",
@@ -200,8 +194,7 @@
     "Refined Xoph's Catalyst"
    ],
    "avoid": [
-    "Letting Hiveblood cap",
-    "Selling Catalysts one at a time"
+    "Letting Hiveblood cap"
    ],
    "source": "Conquest Capped"
   },
@@ -211,20 +204,20 @@
    "search": "Delirium",
    "tree": "delirium",
    "rating": "Steady, later on",
-   "needs": "Strong damage and defence. Not while you're still getting swarmed.",
+   "needs": "Strong damage and defence",
    "cost": "Medium",
    "setup": [
-    "Wait for level 75+ maps and capped resistances.",
-    "Points are around the Withered Willow."
+    "Level 75+ maps, capped resistances",
+    "Go to the Withered Willow for points"
    ],
    "loop": [
-    "One Delirium Tablet (Splinter stacks or Fracturing Mirrors) plus a Tablet for another mechanic.",
-    "Touch the mirror and keep moving. Don't stop in the fog.",
-    "Kill every boss that appears in the fog.",
-    "Finish the map boss before the fog ends."
+    "1 Delirium Tablet + 1 other mechanic",
+    "Touch the mirror, keep moving",
+    "Kill every fog boss",
+    "Kill the map boss before the fog ends"
    ],
    "tablets": [
-    "One Delirium Tablet plus one from another mechanic"
+    "Splinter stacks or Fracturing Mirrors"
    ],
    "atlas": [
     "Pack size"
@@ -237,7 +230,7 @@
     "Potent Liquid Ferocity"
    ],
    "avoid": [
-    "Stopping to sort loot in the fog"
+    "Sorting loot in the fog"
    ],
    "source": "Conquest Capped"
   },
@@ -246,15 +239,15 @@
    "name": "Temple",
    "search": "Vaal",
    "tree": "temple",
-   "rating": "Low for money",
-   "needs": "Patience. It's slower than the others.",
+   "rating": "Low money",
+   "needs": "Patience",
    "cost": "Low",
    "setup": [
-    "Only start this once a better tree is full."
+    "Fill a better tree first"
    ],
    "loop": [
-    "Do it when a map has it. Don't path out of your way.",
-    "Sell the Vaal currency it gives you."
+    "Only when a map has it",
+    "Sell the Vaal currency"
    ],
    "tablets": [],
    "atlas": [],

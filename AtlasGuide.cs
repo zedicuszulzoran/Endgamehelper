@@ -27,6 +27,7 @@ public class AtlasGuideSettings : ISettings
     public ToggleNode Enable { get; set; } = new ToggleNode(true);
     public bool ShowPanel { get; set; } = true;
     public string Mechanic { get; set; } // the strategy being followed
+    public bool ShowMore { get; set; } // off keeps the guide to the essentials
     public HashSet<string> HiddenTabs { get; set; } = new();
     public PanelColors Colors { get; set; } = new();
     public bool AutoTrack { get; set; } = true;
@@ -572,6 +573,8 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
                 shown++;
                 if (Pill(Tabs[i], Settings.Tab == i, "tab" + i)) Settings.Tab = i;
             }
+            if (shown % TabsPerRow != 0) ImGui.SameLine();
+            if (Pill(Settings.ShowMore ? "Less" : "More", Settings.ShowMore, "more")) Settings.ShowMore = !Settings.ShowMore;
             _headerBottom = ImGui.GetCursorScreenPos().Y;
             ImGui.Separator();
             switch (Settings.Tab)
@@ -608,7 +611,6 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             Section("FARMING: " + farm.name.ToUpperInvariant());
             var todo = farm.setup.Where((_, i) => !Settings.Done.Contains(farm.StepId(i))).FirstOrDefault();
             Text(Gold, todo ?? farm.loop.FirstOrDefault() ?? "");
-            Text(TextDim, "Every step and what to sell: Mechanics tab.");
         }
 
         var earn = _money.steps.FirstOrDefault(s => !MoneyPlan.IsDone(s, Settings.Done, Pts));
@@ -646,6 +648,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
 
     private void Roadmap()
     {
+        var next = NextStep();
         foreach (var ph in _d.phases)
         {
             var steps = Steps(ph);
@@ -658,7 +661,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
                 if (ImGui.Checkbox($"##{s.id}", ref on)) Mark(s, on);
                 ImGui.SameLine();
                 Text(on ? TextDim : TextOn, s.t, 380f);
-                if (!on) { Text(TextDim, "    " + s.h, 400f); if (!string.IsNullOrEmpty(s.pl)) Text(TextDim, "    Plugins: " + s.pl, 400f); }
+                if (!on && (Settings.ShowMore || s == next)) { Text(TextDim, "    " + s.h, 400f); if (!string.IsNullOrEmpty(s.pl)) Text(TextDim, "    Plugins: " + s.pl, 400f); }
             }
         }
         Text(TextDim, "Ticking a step with a point reward adds it to the matching tree.");
@@ -692,42 +695,46 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         }
         _headerBottom = ImGui.GetCursorScreenPos().Y; // these buttons stay usable too
         if (Following is { } s) StrategyGuide(s);
-        else Text(Gold, "Pick a mechanic above and I'll guide you through farming it. Expedition and Abyss are the top two right now. Abyss suits a fast bow best.", 430f);
-        Section("MECHANIC TREES");
-        foreach (var t in _d.trees.Where(t => t.id != "core" && (Following == null || Following.tree == t.id))) TreeRow(t, true);
+        else Text(Gold, "Pick one above. Best now: Expedition or Abyss.", 430f);
+        Section(Following == null ? "POINTS" : "TREE");
+        foreach (var t in _d.trees.Where(t => t.id != "core" && (Following == null || Following.tree == t.id))) TreeRow(t, Settings.ShowMore);
     }
 
-    private const int StrategiesPerRow = 4;
+    private const int StrategiesPerRow = 4, ShortSellList = 3;
 
+    // Short: the next step, what to do in each map and the best things to sell. The rest is behind More.
     private void StrategyGuide(Strategy s)
     {
+        bool more = Settings.ShowMore;
         Text(Green, $"{s.name}: {s.rating}", 430f);
-        Text(TextDim, $"Needs: {s.needs}", 430f);
-        Text(TextDim, $"Cost: {s.cost}", 430f);
-        Text(TextDim, "ExileMaps now favours maps that have it, after your quest stops.", 430f);
-        if (s.setup.Count > 0) Section("DO ONCE");
-        bool nextShown = false;
+        if (more) { Text(TextDim, $"Needs: {s.needs}", 430f); Text(TextDim, $"Cost: {s.cost}", 430f); }
+
+        int next = s.setup.FindIndex(x => !Settings.Done.Contains($"mech:{s.id}:{x}"));
+        if (more ? s.setup.Count > 0 : next >= 0) Section(more ? "DO ONCE" : $"DO NEXT  ({next + 1} of {s.setup.Count})");
         for (int i = 0; i < s.setup.Count; i++)
         {
-            bool done = Settings.Done.Contains(s.StepId(i)), on = done;
+            if (!more && i != next) continue;
+            bool on = Settings.Done.Contains(s.StepId(i));
             if (ImGui.Checkbox($"##{s.StepId(i)}", ref on)) { if (on) Settings.Done.Add(s.StepId(i)); else Settings.Done.Remove(s.StepId(i)); }
             ImGui.SameLine();
-            Text(done ? TextDim : nextShown ? TextOn : Gold, s.setup[i], 400f);
-            nextShown |= !done;
+            Text(i == next ? Gold : on ? TextDim : TextOn, s.setup[i], 400f);
         }
-        if (s.loop.Count > 0) Section("EVERY MAP, IN ORDER");
+
+        if (s.loop.Count > 0) Section("EVERY MAP");
         for (int i = 0; i < s.loop.Count; i++) Text(TextOn, $"{i + 1}. {s.loop[i]}", 430f);
-        StrategyList("TABLETS", s.tablets);
-        StrategyList("ATLAS TREE", s.atlas);
         if (s.sell.Count > 0)
         {
-            Section("WHAT TO SELL, BEST FIRST");
-            foreach (var name in s.sell.OrderByDescending(n => _prices.InExalts(n) ?? 0))
+            Section("SELL");
+            foreach (var name in s.sell.OrderByDescending(n => _prices.InExalts(n) ?? 0).Take(more ? s.sell.Count : ShortSellList))
             {
                 var trend = _prices.Trend(name);
-                Text(trend.StartsWith("SELL", StringComparison.Ordinal) ? Gold : TextOn, $"- {Priced(name)}{(trend.Length == 0 ? "" : trend.StartsWith("SELL", StringComparison.Ordinal) ? "  sell now" : "  hold")}", 430f);
+                bool falling = trend.StartsWith("SELL", StringComparison.Ordinal);
+                Text(falling ? Gold : TextOn, $"{Priced(name)}{(trend.Length == 0 ? "" : falling ? "  sell now" : "  hold")}", 430f);
             }
         }
+        if (!more) return;
+        StrategyList("TABLETS", s.tablets);
+        StrategyList("ATLAS TREE", s.atlas);
         StrategyList("AVOID", s.avoid);
         if (!string.IsNullOrEmpty(s.source)) Text(TextDim, "From: " + s.source, 430f);
     }
@@ -764,11 +771,12 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             ImGui.SameLine();
             Text(on ? TextDim : nextShown ? TextOn : Gold, step.t, 400f);
             if (on) continue;
+            if (Settings.ShowMore || !nextShown) Text(TextDim, "    " + step.h, 420f);
             nextShown = true;
-            Text(TextDim, "    " + step.h, 420f);
         }
         Section("GOOD PICKS");
         foreach (var pick in m.picks) Text(TextOn, "- " + pick, 430f);
+        if (!Settings.ShowMore) return;
         Section("HOW MASTERS WORK");
         foreach (var rule in _d.masterRules) Text(TextDim, "- " + rule, 430f);
     }
@@ -834,6 +842,8 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         bool a = Settings.ShowPanel, b = Settings.AutoTrack, c = Settings.RelayLabels, h = Settings.HideOnHover, g = Settings.UseGameCount;
         if (ImGui.Checkbox("Read core tree progress from the game", ref g)) Settings.UseGameCount = g;
         if (ImGui.Checkbox("Show guide panel", ref a)) Settings.ShowPanel = a;
+        bool more = Settings.ShowMore;
+        if (ImGui.Checkbox("Show the long version of the guide", ref more)) Settings.ShowMore = more;
         if (ImGui.Checkbox("Auto-count pinnacle and Arbiter kills", ref b)) Settings.AutoTrack = b;
         if (ImGui.Checkbox("Hide the panel while the cursor is over its text (hold Ctrl to keep it)", ref h)) Settings.HideOnHover = h;
         bool st = Settings.HideWithStash;
