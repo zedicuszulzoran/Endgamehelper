@@ -10,6 +10,9 @@ namespace AtlasGuide;
 public class Strategy
 {
     public string id, name = "", search = "", tree = "", rating = "", needs = "", cost = "", source = "";
+    public string master;              // the Master that suits it, and which options to take
+    public List<string> masterPicks = [];
+    public Dictionary<string, string[]> auto = []; // setup step to the rules that tick it
     public List<string> setup = [], loop = [], tablets = [], atlas = [], sell = [], avoid = [];
     [JsonIgnore] public bool Mine;
 

@@ -41,7 +41,21 @@ public record ItemFacts(string Slot, ItemKind Kind, bool Identified, bool Locked
 public enum Verdict { Stop, Craft, Sell, Check }
 /// <param name="Uses">What carries out this step, best first. Null when there's nothing to use.</param>
 /// <param name="IsGear">False for Waystones and Tablets.</param>
-public record Advice(Verdict Verdict, string Title, List<string> Lines, string[] Uses = null, bool IsGear = true);
+public record Advice(Verdict Verdict, string Title, List<string> Lines, string[] Uses = null, bool IsGear = true)
+{
+    /// <summary>Roughly how likely this step is to add a good modifier, from 0 to 1. Null when it isn't a gamble.</summary>
+    public double? Chance { get; init; }
+    /// <summary>True for single items that belong in a merchant tab. Stacks go on the currency exchange.</summary>
+    public bool Listable { get; init; }
+}
+
+/// <summary>What the Equipment Check plugin thinks of an item.</summary>
+/// <param name="Tier">0 to 3: how likely it is that other players want it.</param>
+/// <param name="Better">It looks better than what you're wearing.</param>
+public record GearVerdict(int Tier, bool Better)
+{
+    public static readonly GearVerdict None = new(0, false);
+}
 
 /// <summary>Decides the next step for gear: craft it, price check and sell it, or vendor it. Knows nothing about the game, so it can be tested on its own.</summary>
 public static class CraftAdvice

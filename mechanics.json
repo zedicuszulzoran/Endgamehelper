@@ -42,7 +42,24 @@
     "Vorana stuck? Log out and in",
     "Fallen Stars rumour: go to Moor of the Fallen Skies"
    ],
-   "source": "BawLoch (16 Dec 2026), Conquest Capped"
+   "source": "BawLoch (16 Dec 2026), Conquest Capped",
+   "master": "Doryani",
+   "masterPicks": [
+    "Stitch the Flesh",
+    "Improved Calibration"
+   ],
+   "auto": {
+    "Finish the Fortress quests": [
+     "quest:Legacy of the Precursors",
+     "kill:Arbiter of Divinity"
+    ],
+    "Reach tier 15 Waystones": [
+     "tier:15"
+    ],
+    "Doryani: take Stitch the Flesh": [
+     "master:Doryani:1"
+    ]
+   }
   },
   {
    "id": "abyss",
@@ -85,7 +102,20 @@
     "Fighting inside the dark cloud",
     "Expensive Tablets"
    ],
-   "source": "Conquest Capped, Fubgun (16 Dec 2026)"
+   "source": "Conquest Capped, Fubgun (16 Dec 2026)",
+   "master": "Hilda",
+   "masterPicks": [
+    "Breeding Season",
+    "Mighty Prey"
+   ],
+   "auto": {
+    "First 20 points: Balance of Power, Vile Treasures": [
+     "points:abyss:20"
+    ],
+    "Nemesis Rising: option 3 (more rares)": [
+     "node:Nemesis Rising"
+    ]
+   }
   },
   {
    "id": "boss",
@@ -122,7 +152,17 @@
     "Clearing the rest of the map",
     "Bosses you often die to"
    ],
-   "source": "Conquest Capped, BawLoch and Fubgun (16 Dec 2026)"
+   "source": "Conquest Capped, BawLoch and Fubgun (16 Dec 2026)",
+   "master": "Hilda",
+   "masterPicks": [
+    "Mighty Prey",
+    "Patient Battue"
+   ],
+   "auto": {
+    "Hilda: take Mighty Prey": [
+     "master:Hilda:1"
+    ]
+   }
   },
   {
    "id": "ritual",
@@ -160,7 +200,17 @@
     "Tribute on ordinary rares",
     "Rerolling before you defer"
    ],
-   "source": "Conquest Capped"
+   "source": "Conquest Capped",
+   "master": "Hilda",
+   "masterPicks": [
+    "Breeding Season",
+    "Ancient Inscriptions"
+   ],
+   "auto": {
+    "Ritual tree: Patient Devotion": [
+     "node:Patient Devotion"
+    ]
+   }
   },
   {
    "id": "breach",
@@ -196,7 +246,13 @@
    "avoid": [
     "Letting Hiveblood cap"
    ],
-   "source": "Conquest Capped"
+   "source": "Conquest Capped",
+   "master": "Hilda",
+   "masterPicks": [
+    "Breeding Season",
+    "Ancient Inscriptions"
+   ],
+   "auto": {}
   },
   {
    "id": "delirium",
@@ -232,7 +288,13 @@
    "avoid": [
     "Sorting loot in the fog"
    ],
-   "source": "Conquest Capped"
+   "source": "Conquest Capped",
+   "master": "Doryani",
+   "masterPicks": [
+    "Stitch the Flesh",
+    "Evolutionary Pressure"
+   ],
+   "auto": {}
   },
   {
    "id": "temple",
@@ -261,7 +323,17 @@
    "avoid": [
     "Making it your main farm"
    ],
-   "source": "Conquest Capped. I found little detail on it, so this one is thin"
+   "source": "Conquest Capped. I found little detail on it, so this one is thin",
+   "master": "Jado",
+   "masterPicks": [
+    "Trove Seekers",
+    "Keen Appraisal"
+   ],
+   "auto": {
+    "Fill a better tree first": [
+     "full:any:1"
+    ]
+   }
   }
  ]
 }

@@ -21,6 +21,14 @@ public class CraftButtonSettings
     public bool WaystonesAndTablets { get; set; } = true;
     /// <summary>In Exalted Orbs. An orb that costs more, or has no known price, is never used.</summary>
     public float MostPerClick { get; set; } = 3f;
+    /// <summary>On: one click keeps going on the same item until it's finished. Off: one click uses one orb.</summary>
+    public bool WholeItem { get; set; } = true;
+    /// <summary>In Exalted Orbs, for one item.</summary>
+    public float MostPerItem { get; set; } = 6f;
+    /// <summary>In percent. A gamble with worse odds than this isn't taken.</summary>
+    public float LeastChance { get; set; } = 10f;
+    /// <summary>Currency you don't want used.</summary>
+    public HashSet<string> Blocked { get; set; } = [];
     public int Pause { get; set; } = 80;
     public float ButtonSize { get; set; } = 74f;
     public bool SameSizeAsCheck { get; set; } = true;
@@ -37,7 +45,8 @@ public class CraftButton(GameController game, Graphics graphics, string folder, 
     private const int ButtonGap = 6, MessageSeconds = 8;
     private const string WisdomScroll = "Scroll of Wisdom"; // practically free, and poe.ninja has no price for it
     private static readonly TimeSpan RefreshEvery = TimeSpan.FromMilliseconds(500);
-    private record Step(Entity Item, RectangleF Spot, Advice Advice, string Orb, RectangleF OrbSpot, double Cost);
+    private const int ChangeTimeoutMs = 2500;
+    private record Step(Entity Item, int X, int Y, RectangleF Spot, Advice Advice, string Orb, RectangleF OrbSpot, double Cost);
 
     private readonly OverlayButton _button = new(game, graphics, folder, "craft.png");
     private Hand _hand;
@@ -67,13 +76,13 @@ public class CraftButton(GameController game, Graphics graphics, string folder, 
             if (_next != null) graphics.DrawFrame(_next.Spot, Color.White, 5);
             string[] lines = _next == null
                 ? ["CRAFT ONE", _why]
-                : ["CRAFT ONE", $"Uses 1 {_next.Orb} ({_next.Cost:0.##} ex)", $"on {Name(_next.Item)} (white box)", .. _next.Advice.Lines.Take(1), "One click uses one orb."];
+                : ["CRAFT ONE", $"Uses 1 {_next.Orb} ({_next.Cost:0.##} ex)", $"on {Name(_next.Item)} (white box)", .. _next.Advice.Lines.Take(1), settings.WholeItem ? $"Keeps going until it's finished, up to {settings.MostPerItem:0.#} ex." : "One click uses one orb."];
             _button.Tip(spot, color, settings.TipSize, lines);
         }
         if (_button.Clicked(spot) && _running == null)
         {
             if (_next == null) Say(_why);
-            else _running = Use(_next);
+            else _running = settings.WholeItem ? Finish(_next, settings) : Use(_next);
         }
         if (DateTime.Now < _messageUntil) DrawMessage(spot, color, settings);
     }
@@ -100,16 +109,59 @@ public class CraftButton(GameController game, Graphics graphics, string folder, 
         string missing = null;
         foreach (var slot in Bag())
         {
-            if (advise(slot.Item) is not { Uses.Length: > 0 } advice) continue;
-            if (!(advice.IsGear ? settings.Gear : settings.WaystonesAndTablets)) continue;
-            var orb = advice.Uses.FirstOrDefault(onHand.ContainsKey);
-            if (orb == null) { missing ??= $"You need a {advice.Uses[^1]} in your bag or the open stash tab."; continue; }
-            if ((orb == WisdomScroll ? 0 : price(orb)) is not { } cost) { missing ??= $"I don't know what a {orb} costs, so I won't use one."; continue; }
-            if (cost > settings.MostPerClick) { missing ??= $"A {orb} costs {cost:0.#} ex, over your limit of {settings.MostPerClick:0.#}."; continue; }
-            return new Step(slot.Item, slot.GetClientRect(), advice, orb, onHand[orb], cost);
+            if (StepFor(slot, onHand, settings, out var why) is { } step) return step;
+            missing ??= why;
         }
         _why = missing ?? "Nothing in your bag needs crafting.";
         return null;
+    }
+
+    /// <param name="why">What's in the way, or null when the item simply doesn't need crafting.</param>
+    private Step StepFor(ServerInventory.InventSlotItem slot, Dictionary<string, RectangleF> onHand, CraftButtonSettings settings, out string why)
+    {
+        why = null;
+        if (advise(slot.Item) is not { Uses.Length: > 0 } advice) return null;
+        if (!(advice.IsGear ? settings.Gear : settings.WaystonesAndTablets)) return null;
+        if (advice.Chance * 100 < settings.LeastChance) { why = $"The odds are only about {advice.Chance:P0}, under your limit of {settings.LeastChance:0}%."; return null; }
+        var allowed = advice.Uses.Where(u => !settings.Blocked.Contains(u)).ToList();
+        if (allowed.Count == 0) { why = $"{advice.Uses[^1]} is switched off in the settings."; return null; }
+        var orb = allowed.FirstOrDefault(onHand.ContainsKey);
+        if (orb == null) { why = $"You need a {allowed[^1]} in your bag or the open stash tab."; return null; }
+        if ((orb == WisdomScroll ? 0 : price(orb)) is not { } cost) { why = $"I don't know what a {orb} costs, so I won't use one."; return null; }
+        if (cost > settings.MostPerClick) { why = $"A {orb} costs {cost:0.#} ex, over your limit of {settings.MostPerClick:0.#}."; return null; }
+        return new Step(slot.Item, slot.PosX, slot.PosY, slot.GetClientRect(), advice, orb, onHand[orb], cost);
+    }
+
+    private ServerInventory.InventSlotItem SlotAt(Step step) => Bag().FirstOrDefault(s => s.PosX == step.X && s.PosY == step.Y);
+
+    // Changes when an orb has worked
+    private static string Print(Entity item) => item?.GetComponent<Mods>() is { } m ? $"{m.ItemRarity}|{m.Identified}|{m.ItemMods?.Count}|{m.Hash}" : "";
+
+    /// <summary>Crafts one item step by step until the advice is to stop, sell or check it, or the money for it is spent.</summary>
+    private async SyncTask<bool> Finish(Step first, CraftButtonSettings settings)
+    {
+        double spent = 0;
+        int used = 0;
+        var step = first;
+        while (true)
+        {
+            if (spent + step.Cost > settings.MostPerItem) { Say($"Stopped at {spent:0.#} ex, your limit for one item."); return true; }
+            var before = Print(step.Item);
+            if (!await Use(step)) return false; // it has said why
+            spent += step.Cost;
+            used++;
+            if (!await _hand.Until(() => Print(SlotAt(first)?.Item) is { Length: > 0 } now && now != before, ChangeTimeoutMs)) { Say("The item didn't change, so I stopped."); return false; }
+            var slot = SlotAt(first);
+            string why = null;
+            var next = slot == null ? null : StepFor(slot, OrbsOnHand(), settings, out why);
+            if (next == null)
+            {
+                _refreshAt = default;
+                Say($"Used {used} for {spent:0.#} ex. {why ?? (slot != null && advise(slot.Item) is { } now2 ? now2.Title : "Done.")}");
+                return true;
+            }
+            step = next;
+        }
     }
 
     // Name to where it is. The bag first, then the stash tab that's open
@@ -142,12 +194,24 @@ public class CraftButton(GameController game, Graphics graphics, string folder, 
         return used;
     }
 
-    public static void DrawSettings(CraftButtonSettings s)
+    /// <param name="currency">Everything the craft rules can use.</param>
+    public static void DrawSettings(CraftButtonSettings s, IEnumerable<string> currency)
     {
         s.Show = Box("Show the white button that does the next crafting step", s.Show);
         s.Gear = Box("Craft gear", s.Gear);
         s.WaystonesAndTablets = Box("Craft Waystones and Tablets", s.WaystonesAndTablets);
         s.MostPerClick = Slider("Never use an orb that costs more than this (ex)", s.MostPerClick, 0f, 50f, "%.1f");
+        s.WholeItem = Box("One click crafts the whole item (off: one orb for each click)", s.WholeItem);
+        s.MostPerItem = Slider("Most to spend on one item (ex)", s.MostPerItem, 0f, 100f, "%.1f");
+        s.LeastChance = Slider("Skip a gamble with worse odds than this (%)", s.LeastChance, 0f, 100f);
+        ImGui.TextUnformatted("Currency it may use:");
+        int shown = 0;
+        foreach (var name in currency.Distinct())
+        {
+            if (shown++ % 3 != 0) ImGui.SameLine();
+            bool on = !s.Blocked.Contains(name);
+            if (ImGui.Checkbox(name + "##use", ref on)) { if (on) s.Blocked.Remove(name); else s.Blocked.Add(name); }
+        }
         s.Pause = (int)Slider("Pause between clicks (ms)", s.Pause, 30f, 500f);
         var color = s.ButtonColor;
         if (ImGui.ColorEdit4("Craft button colour", ref color, ImGuiColorEditFlags.NoInputs)) s.ButtonColor = color;

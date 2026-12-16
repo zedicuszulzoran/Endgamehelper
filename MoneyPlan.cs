@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace AtlasGuide;
 
-public class MoneyStep { public string id, t, h, auto; public string[] prices; }
+public class MoneyStep { public string id, t, h, auto; public string[] prices, rules; }
 public class MoneyPhase { public int from, to; public string name, tip; }
 
 public class MoneyPlan

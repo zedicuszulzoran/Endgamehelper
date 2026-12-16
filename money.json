@@ -11,7 +11,10 @@
   {
    "id": "cash2",
    "t": "Run tier 12 now, then 13 once your resistances are capped",
-   "h": "Greater and Perfect orbs don't drop in low-tier maps. Combine 3 spare Waystones into the next tier."
+   "h": "Greater and Perfect orbs don't drop in low-tier maps. Combine 3 spare Waystones into the next tier.",
+   "rules": [
+    "tier:13"
+   ]
   },
   {
    "id": "cash3",

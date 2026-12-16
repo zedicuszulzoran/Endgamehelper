@@ -94,19 +94,28 @@
      "t": "Finish the campaign to open the Atlas",
      "h": "This step disappears once you have Atlas access.",
      "pl": "LevelGuide",
-     "campaign": true
+     "campaign": true,
+     "auto": [
+      "started:Legacy of the Precursors"
+     ]
     },
     {
      "id": "p1c",
      "t": "Climb Waystone tiers",
      "h": "Spend your first Atlas points on Waystone sustain and magic/rare monsters, not on one mechanic.",
-     "pl": "ExileMaps, AtlasBiomeHighlight, MapMetrics"
+     "pl": "ExileMaps, AtlasBiomeHighlight, MapMetrics",
+     "auto": [
+      "tier:15"
+     ]
     },
     {
      "id": "p1b",
      "t": "Complete your first Precursor Tower to raise the Fortress",
      "h": "Towers reveal nearby maps. Guides disagree on whether a tower also gives Atlas points, so watch your counter after one.",
-     "pl": "ExileMaps"
+     "pl": "ExileMaps",
+     "auto": [
+      "started:Legacy of the Precursors"
+     ]
     }
    ]
   },
@@ -117,13 +126,23 @@
      "id": "p2a",
      "t": "Follow the quest: Cursed Atlas, Ancient Gateway, Burning Monolith",
      "h": "Maps in the Fortress end in a Precursor Relay. Icon maps and Ancient Modifier maps give points.",
-     "pl": "Radar, ExileMaps"
+     "pl": "Radar, ExileMaps",
+     "auto": [
+      "now:Legacy of the Precursors:Halls,Origin Tower,Divinity",
+      "quest:Legacy of the Precursors",
+      "done:p2c"
+     ]
     },
     {
      "id": "p2b",
      "t": "Western Gateway and Eastern Gateway: take both Enigma Chambers",
      "h": "You need both keys before the first Arbiter.",
-     "pl": "Radar"
+     "pl": "Radar",
+     "auto": [
+      "now:Legacy of the Precursors:Halls,Origin Tower,Divinity",
+      "quest:Legacy of the Precursors",
+      "done:p2c"
+     ]
     },
     {
      "id": "p2c",
@@ -133,19 +152,33 @@
      "pts": [
       "core",
       3
+     ],
+     "auto": [
+      "kill:Arbiter of Ash",
+      "now:Legacy of the Precursors:Halls,Origin Tower,Divinity",
+      "quest:Legacy of the Precursors"
      ]
     },
     {
      "id": "p2d",
      "t": "Patriarch and Matriarch Halls",
      "h": "These can be failed in 1.0. Come prepared.",
-     "pl": ""
+     "pl": "",
+     "auto": [
+      "now:Legacy of the Precursors:Origin Tower,Divinity",
+      "quest:Legacy of the Precursors"
+     ]
     },
     {
      "id": "p2e",
      "t": "Beat both Citadel bosses for keys to the Arbiter of Divinity",
      "h": "Citadels give no core points themselves.",
-     "pl": "Radar"
+     "pl": "Radar",
+     "auto": [
+      "now:Legacy of the Precursors:Origin Tower,Divinity",
+      "quest:Legacy of the Precursors",
+      "done:p2f"
+     ]
     },
     {
      "id": "p2f",
@@ -155,6 +188,10 @@
      "pts": [
       "core",
       3
+     ],
+     "auto": [
+      "kill:Arbiter of Divinity",
+      "quest:Legacy of the Precursors"
      ]
     },
     {
@@ -165,13 +202,19 @@
      "pts": [
       "core",
       7
+     ],
+     "auto": [
+      "points:core:75"
      ]
     },
     {
      "id": "p2h",
      "t": "Run Fortress icon maps until the core tree shows 75/75",
      "h": "There are more points on offer than the tree needs, so skip the maps you don't like.",
-     "pl": "Radar, MapMetrics"
+     "pl": "Radar, MapMetrics",
+     "auto": [
+      "points:core:75"
+     ]
     }
    ]
   },
@@ -182,13 +225,19 @@
      "id": "p3a",
      "t": "Choose one league mechanic and finish its tree first",
      "h": "Abyss, Expedition and Ritual are the strong early picks. League points can't go into the core tree.",
-     "pl": "ExpeditionIcons, StrongboxHelper, TempleCharges"
+     "pl": "ExpeditionIcons, StrongboxHelper, TempleCharges",
+     "auto": [
+      "full:any:1"
+     ]
     },
     {
      "id": "p3b",
      "t": "Use Books of Knowledge for your mechanic",
      "h": "Each league book gives +2 to its own tree.",
-     "pl": ""
+     "pl": "",
+     "auto": [
+      "full:any:1"
+     ]
     }
    ]
   },
@@ -199,13 +248,19 @@
      "id": "p4a",
      "t": "Atlas Masters: Hilda, then Doryani, then Jado",
      "h": "See the Masters tab for every step. Hilda and Doryani's first points are worth grabbing early.",
-     "pl": ""
+     "pl": "",
+     "auto": [
+      "masters:all"
+     ]
     },
     {
      "id": "p4b",
      "t": "Second mechanic: Breach, then Delirium and the Temple",
      "h": "Only once your first tree is done.",
-     "pl": "NinjaPricer, Map Profit"
+     "pl": "NinjaPricer, Map Profit",
+     "auto": [
+      "full:any:2"
+     ]
     }
    ]
   }

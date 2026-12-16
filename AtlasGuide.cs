@@ -26,6 +26,16 @@ public class AtlasGuideSettings : ISettings
 {
     public ToggleNode Enable { get; set; } = new ToggleNode(true);
     public bool ShowPanel { get; set; } = true;
+    public bool Everything { get; set; } = true; // off hides every part at once and keeps each switch as it was
+    public bool GuideOpen { get; set; } // the full guide, opened from the quest list
+    public QuestLineSettings Quest { get; set; } = new();
+    public TabletGuardSettings Guard { get; set; } = new();
+    public MasterPickSettings MasterPick { get; set; } = new();
+    public SellSettings Sell { get; set; } = new();
+    public bool AutoTick { get; set; } = true;
+    public HashSet<string> Unticked { get; set; } = new(); // steps you unticked yourself, so they aren't ticked again
+    public HashSet<string> Kills { get; set; } = new();
+    public int BestWaystone { get; set; }
     public string Mechanic { get; set; } // the strategy being followed
     public bool ShowMore { get; set; } // off keeps the guide to the essentials
     public HashSet<string> HiddenTabs { get; set; } = new();
@@ -73,7 +83,7 @@ public class PanelTextSizes
 }
 
 public class Tree { public string id, name, hub, boss, note; public int max, good; }
-public class RStep { public string id, t, h, pl; public string[] pts; public bool campaign; }
+public class RStep { public string id, t, h, pl; public string[] pts, auto; public bool campaign; }
 public class Phase { public string name; public List<RStep> steps; }
 public class MStep { public string id, t, h; }
 public class Master { public string name, where, best; public List<MStep> steps; public List<string> picks; }
@@ -111,6 +121,11 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
     private BagCheck _bagCheck;
     private CraftButton _craftButton;
     private EssenceLabels _essences;
+    private OwnPrices _ownPrices;
+    private SellButtons _selling;
+    private MasterPicks _masterPicks;
+    private LootLog _loot;
+    private CraftData _craftData;
     private DateTime _craftErrorAt;
     private const int MaxPanelDepth = 8;
     private const int MaxPanelElements = 1500;
@@ -129,8 +144,14 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         try
         {
             LoadData();
-            _prices = new LivePrices(GameController);
-            _crafting = new CraftAdvisor(GameController, Graphics, LoadOwn<CraftData>("craft.json"), _prices, LeagueDay);
+            _ownPrices = new OwnPrices(m => LogMessage(m));
+            _prices = new LivePrices(GameController, _ownPrices);
+            _loot = new LootLog(ConfigDirectory, m => LogMessage(m));
+            _crafting = NewAdvisor();
+            _masterPicks = new MasterPicks(GameController, Graphics, ConfigDirectory);
+            _selling = new SellButtons(GameController, Graphics, ConfigDirectory, item => _crafting.Advise(item), item => _prices.Worth(item), item => _crafting.Rate(item), m => LogMessage(m));
+            // Kills from before they were remembered by name
+            foreach (var line in Settings.Log.Where(l => l.Contains(" killed (auto)"))) Settings.Kills.Add(line);
             _bagCheck = new BagCheck(GameController, Graphics, ConfigDirectory, item => _crafting.Advise(item));
             _essences = new EssenceLabels(GameController, Graphics, LoadOwn<EssenceData>("essences.json"), _prices.InExalts, m => LogMessage(m));
             _craftButton = new CraftButton(GameController, Graphics, ConfigDirectory, item => _crafting.Advise(item), _prices.InExalts);
@@ -142,6 +163,10 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         GameController.PluginBridge.SaveMethod("EndgameHelper.GetStackAdvice", (string name, int count) => Settings.Enable.Value ? _crafting.StackAdvice(name, count) : "");
         return true;
     }
+
+    private CraftAdvisor NewAdvisor() => new(GameController, Graphics, _craftData = LoadOwn<CraftData>("craft.json"), _prices, LeagueDay, Settings.Craft, Settings.Sell);
+
+    public override void OnClose() { _ownPrices?.Dispose(); base.OnClose(); }
 
     private static readonly string[] DataFiles = { "atlas.json", "money.json", "craft.json", "essences.json" };
     private string OwnFile(string file) => Path.Combine(ConfigDirectory, "my_" + file);
@@ -262,10 +287,60 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         var done = GameController.PluginBridge.GetMethod<Func<string[]>>("ExileMaps.GetQuestStopsDone")?.Invoke();
         if (done == null) return;
         foreach (var (step, stops) in QuestSteps)
-            if (stops.All(x => done.Contains(x, StringComparer.OrdinalIgnoreCase))) Settings.Done.Add(step);
+            if (stops.All(x => done.Contains(x, StringComparer.OrdinalIgnoreCase))) Tick(step);
         var stats = GameController.Player?.Stats;
-        if (stats != null && stats.TryGetValue(GameStat.FireDamageResistancePct, out int fire) && fire >= FireCap) Settings.Done.Add("cash1");
+        if (stats != null && stats.TryGetValue(GameStat.FireDamageResistancePct, out int fire) && fire >= FireCap) Tick("cash1");
     }
+
+    private void Tick(string id) { if (!Settings.Unticked.Contains(id)) Settings.Done.Add(id); }
+
+    // A box you change yourself stays the way you put it
+    private void Choose(string id, bool done)
+    {
+        if (done) { Settings.Done.Add(id); Settings.Unticked.Remove(id); }
+        else { Settings.Done.Remove(id); Settings.Unticked.Add(id); }
+    }
+
+    private HashSet<string> _nodeNames = [];
+    private int _nodeCount = -1;
+
+    // Names of the Atlas nodes you've allocated
+    private HashSet<string> NodeNames()
+    {
+        var ids = AtlasNodes();
+        if (ids.Count == _nodeCount) return _nodeNames;
+        _nodeCount = ids.Count;
+        return _nodeNames = ids.Select(id => GameController.Files.PassiveSkills.GetPassiveSkillByPassiveId(id)?.Name).Where(n => !string.IsNullOrEmpty(n)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private void SeeWaystones()
+    {
+        var bag = GameController.IngameState.ServerData.PlayerInventories[0].Inventory.InventorySlotItems.Select(s => s.Item);
+        var stash = GameController.IngameState.IngameUi.StashElement is { IsVisible: true } open ? open.VisibleStash?.VisibleInventoryItems?.Select(i => i.Item) ?? [] : [];
+        foreach (var item in bag.Concat(stash))
+            if (item is { IsValid: true } && item.GetComponent<ExileCore2.PoEMemory.Components.Map>()?.Tier is { } tier && tier > Settings.BestWaystone) Settings.BestWaystone = tier;
+    }
+
+    private void TickEverything()
+    {
+        SeeWaystones();
+        var ui = GameController.IngameState.IngameUi;
+        var goals = new Dictionary<string, string>();
+        foreach (var (quest, state) in ui.UncompletedQuests ?? []) if (quest?.Name is { Length: > 0 } name) goals[name] = $"{state?.QuestProgressText} {state?.QuestStateText}";
+        var progress = new Progress(Pts, id => _d.trees.FirstOrDefault(t => t.id == id)?.max ?? int.MaxValue, _d.trees.Select(t => t.id).ToList(), name => Settings.MasterPoints.GetValueOrDefault(name),
+            NodeNames(), goals, (ui.CompletedQuests?.Keys.Select(q => q?.Name) ?? []).Where(n => !string.IsNullOrEmpty(n)).ToHashSet(), Settings.Kills, Settings.BestWaystone, Settings.Done);
+
+        foreach (var step in _d.phases.SelectMany(p => p.steps)) if (AutoTicks.Finished(step.auto, progress)) Tick(step.id);
+        foreach (var strategy in _strategies.All)
+            for (int i = 0; i < strategy.setup.Count; i++)
+                if (strategy.auto?.TryGetValue(strategy.setup[i], out var rules) == true && AutoTicks.Finished(rules, progress)) Tick(strategy.StepId(i));
+        foreach (var step in _money.steps) if (AutoTicks.Finished(step.rules, progress)) Tick(step.id);
+        // Each part of the core tree by its own name, so a node you take early is ticked too
+        foreach (var part in CoreParts()) if (progress.Nodes.Contains(part.Name)) Tick(part.Id);
+    }
+
+    private IEnumerable<(string Id, string Name)> CoreParts() =>
+        _d.order.Select(o => (string)o[0]).Concat(_d.paths.Select(p => (string)p[0])).Concat(_d.choices.Select(c => (string)c[0])).Concat((_d.route ?? []).Select(r => r.name)).Distinct().Select(n => ("core:" + n, n));
 
     private const int FireCap = 75;
 
@@ -293,7 +368,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         if (master == null) return;
         if (Settings.MasterPoints.GetValueOrDefault(name, -1) != earned) LogMessage($"EndgameHelper: {name} has {earned} points");
         Settings.MasterPoints[name] = earned;
-        foreach (var step in master.steps.Take(earned)) Settings.Done.Add(step.id);
+        foreach (var step in master.steps.Take(earned)) Tick(step.id);
     }
 
     // When a window mentions a Master but can't be read, its text is kept so the reader can be fixed
@@ -367,12 +442,13 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             try { ScanPanel(); } catch { /* panel not ready */ }
             try { ScanMasters(); } catch { /* the Atlas is still opening */ }
             try { TickQuestSteps(); } catch { /* ExileMaps is off or still loading */ }
+            try { if (Settings.AutoTick) TickEverything(); } catch { /* the game is still loading */ }
             if (!Settings.AtlasUnlocked && SeesAtlas()) Settings.AtlasUnlocked = true;
         }
         if (DateTime.Now < _nextScan) return;
         _nextScan = DateTime.Now.AddMilliseconds(500);
         _relay = null;
-        if (Pts("core") >= 75) Settings.Done.Add("p2h");
+        if (Pts("core") >= CoreMax) Tick("p2h");
         try
         {
             // Keyed by map instance, so going to town and back doesn't count the same corpse twice
@@ -385,6 +461,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
                 {
                     if (!name.Contains(p.Key)) continue;
                     _counted.Add((area, e.Id));
+                    Settings.Kills.Add(e.RenderName);
                     Add((string)p.Value[0], Convert.ToInt32(p.Value[1]), $"{e.RenderName} killed (auto)");
                 }
             }
@@ -396,7 +473,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
 
     public override void Render()
     {
-        if (_d == null) return;
+        if (_d == null || !Settings.Everything) return;
         if (Settings.RelayLabels && _relay.HasValue)
         {
             var s = GameController.IngameState.Camera.WorldToScreen(_relay.Value);
@@ -404,8 +481,38 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         }
         DrawRoute();
         DrawCraftAdvice();
-        if (Settings.ShowPanel && InEndgameHub() && !StashOpen() && !(Settings.HideWithWindows && PanelGuard.GameWindowOpen(GameController)) && !HiddenByHover()) DrawPanel();
+        DrawMasterPicks();
+        try { TabletGuard.Draw(GameController, Settings.Guard); } catch { /* the map device is still opening */ }
+        if (!InEndgameHub() || StashOpen() || (Settings.HideWithWindows && PanelGuard.GameWindowOpen(GameController))) return;
+        if (Settings.Quest.Show && QuestLines.Draw(GameController, Settings.Quest, NextLines(), Settings.GuideOpen)) Settings.GuideOpen = !Settings.GuideOpen;
+        if (Settings.ShowPanel && (Settings.GuideOpen || !Settings.Quest.Show) && !HiddenByHover()) DrawPanel();
     }
+
+    private void DrawMasterPicks()
+    {
+        if (Following is not { master: { Length: > 0 } master } farm) return;
+        try { _masterPicks.Draw(Settings.MasterPick, master, farm.masterPicks ?? [], farm.name); }
+        catch { /* the Atlas is still opening */ }
+    }
+
+    // Short on purpose: one line for each thing, and nothing for what's finished
+    private List<QuestLine> NextLines()
+    {
+        var lines = new List<QuestLine>();
+        if (Settings.Quest.Roadmap && NextStep() is { } step) lines.Add(new("Endgame", step.t));
+        if (Settings.Quest.Farming && Following is { } farm)
+            lines.Add(new(farm.name, farm.setup.Where((_, i) => !Settings.Done.Contains(farm.StepId(i))).FirstOrDefault() ?? farm.loop.FirstOrDefault() ?? ""));
+        if (Settings.Quest.AtlasPoint && Pts("core") < CoreMax && NextRouteNode() is { } node) lines.Add(new("Atlas tree", $"Take {node.name}"));
+        if (Settings.Quest.Master)
+        {
+            var placing = _d.masters.FirstOrDefault(m => Settings.MasterLeft.GetValueOrDefault(m.name) > 0);
+            if (placing != null) lines.Add(new(placing.name, $"Place {Settings.MasterLeft[placing.name]} point{(Settings.MasterLeft[placing.name] == 1 ? "" : "s")}"));
+            else if (MasterText.Next(_d.masterPlan, Earned) is { } goal && _d.masters.First(m => m.name == goal.master).steps.FirstOrDefault(s => !Settings.Done.Contains(s.id)) is { } next) lines.Add(new(goal.master, next.t));
+        }
+        return lines.Where(l => !string.IsNullOrWhiteSpace(l.Goal)).ToList();
+    }
+
+    private const int CoreMax = 75;
 
     // Only your hideout (once you have the Atlas) and the endgame town. Never in maps or the campaign.
     private bool InEndgameHub()
@@ -441,7 +548,8 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             _essences.Draw(Settings.Essences);
             _bagCheck.Draw(Settings.BagCheck);
             _craftButton.Draw(Settings.CraftButton, _bagCheck.Place);
-            _crafting.Draw(Settings.Craft);
+            _selling.Draw(Settings.Sell, _bagCheck.Place);
+            _crafting.Draw();
         }
         catch (Exception e)
         {
@@ -641,7 +749,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
 
     private void Mark(RStep s, bool done)
     {
-        if (done) Settings.Done.Add(s.id); else Settings.Done.Remove(s.id);
+        Choose(s.id, done);
         if (s.pts != null && done) Add(s.pts[0], Convert.ToInt32(s.pts[1]), $"{s.t} (checklist)");
         if (s.pts != null && !done) Add(s.pts[0], -Convert.ToInt32(s.pts[1]), null);
     }
@@ -669,18 +777,33 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
 
     private void CoreTree()
     {
-        int core = Pts("core");
+        bool first = true;
+        Text(TextDim, "These tick themselves when you take the node.", 430f);
         Section("NODE ORDER");
         foreach (var o in _d.order)
         {
-            bool reached = core >= Convert.ToInt32(o[1]);
-            Text(reached ? Green : TextOn, $"{(reached ? "[x]" : "[ ]")} {o[0]}  - {o[1]} pts total");
-            if (!reached) Text(TextDim, "      " + (string)o[2], 400f);
+            bool reached = CoreBox((string)o[0], $"{o[0]}  - {o[1]} pts total");
+            if (!reached && (Settings.ShowMore || first)) Text(TextDim, "      " + (string)o[2], 400f);
+            if (!reached) first = false;
+        }
+        if (_d.route != null && Settings.ShowMore)
+        {
+            Section("EVERY POINT OF THE ROUTE");
+            foreach (var node in _d.route.GroupBy(r => r.name).Select(g => g.First())) CoreBox(node.name, node.name);
         }
         Section("STARTING PATHS (pick what your build handles)");
-        foreach (var p in _d.paths) Text(TextOn, $"{p[0]}: {p[1]} -> {p[2]}.  Good if {p[3]}", 430f);
+        foreach (var p in _d.paths) CoreBox((string)p[0], $"{p[0]}: {p[1]} -> {p[2]}.  Good if {p[3]}");
         Section("CHOICE NODES (switch any time)");
-        foreach (var c in _d.choices) { Text(TextOn, $"{c[0]}: safe pick {c[2]}"); Text(TextDim, "    " + (string)c[1], 400f); }
+        foreach (var c in _d.choices) { CoreBox((string)c[0], $"{c[0]}: safe pick {c[2]}"); if (Settings.ShowMore) Text(TextDim, "    " + (string)c[1], 400f); }
+    }
+
+    private bool CoreBox(string name, string text)
+    {
+        bool on = Settings.Done.Contains("core:" + name);
+        if (ImGui.Checkbox($"##core{name}", ref on)) Choose("core:" + name, on);
+        ImGui.SameLine();
+        Text(on ? TextDim : TextOn, text, 400f);
+        return on;
     }
 
     private void Mechanics()
@@ -715,7 +838,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         {
             if (!more && i != next) continue;
             bool on = Settings.Done.Contains(s.StepId(i));
-            if (ImGui.Checkbox($"##{s.StepId(i)}", ref on)) { if (on) Settings.Done.Add(s.StepId(i)); else Settings.Done.Remove(s.StepId(i)); }
+            if (ImGui.Checkbox($"##{s.StepId(i)}", ref on)) Choose(s.StepId(i), on);
             ImGui.SameLine();
             Text(i == next ? Gold : on ? TextDim : TextOn, s.setup[i], 400f);
         }
@@ -750,6 +873,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
 
     private void Masters()
     {
+        if (Following is { master: not null } farm) Text(Green, $"For {farm.name}: use {farm.master}. Take {string.Join(", then ", farm.masterPicks)}. They're squared when you open the Master.", 430f);
         MasterAdvice();
         for (int i = 0; i < _d.masters.Count; i++)
         {
@@ -767,7 +891,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         foreach (var step in m.steps)
         {
             bool on = Settings.Done.Contains(step.id);
-            if (ImGui.Checkbox($"##{step.id}", ref on)) { if (on) Settings.Done.Add(step.id); else Settings.Done.Remove(step.id); }
+            if (ImGui.Checkbox($"##{step.id}", ref on)) Choose(step.id, on);
             ImGui.SameLine();
             Text(on ? TextDim : nextShown ? TextOn : Gold, step.t, 400f);
             if (on) continue;
@@ -799,12 +923,13 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         Section("SELL OR HOLD TODAY, FROM PAST LEAGUES");
         bool any = MoneyList("SELL", "Sell now", Gold) | MoneyList("HOLD", "Hold", TextOn);
         if (!any) Text(TextDim, "Still downloading past prices. The first time takes a few minutes, and it needs NinjaPricer switched on.", 430f);
+        YourLoot();
         Section("STEPS, IN ORDER");
         bool nextShown = false;
         foreach (var step in _money.steps)
         {
             bool done = MoneyPlan.IsDone(step, Settings.Done, Pts), on = done;
-            if (ImGui.Checkbox($"##{step.id}", ref on)) { if (on) Settings.Done.Add(step.id); else Settings.Done.Remove(step.id); }
+            if (ImGui.Checkbox($"##{step.id}", ref on)) Choose(step.id, on);
             ImGui.SameLine();
             Text(done ? TextDim : nextShown ? TextOn : Gold, step.t, 400f);
             if (done) continue;
@@ -813,6 +938,17 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             if (step.prices != null) Text(TextDim, "    Now: " + string.Join(", ", step.prices.Select(Priced)), 420f);
         }
         Text(TextDim, "Live prices and past leagues both come from poe.ninja. Past leagues are a guide, not a promise.", 430f);
+    }
+
+    private const int LootShown = 5, AreasShown = 3;
+
+    private void YourLoot()
+    {
+        if (_loot.Summary is not { Maps: > 0 } loot) return;
+        Section($"YOUR LOOT SO FAR: {loot.PerHour:0} EX AN HOUR");
+        Text(TextOn, "Best earners: " + string.Join(", ", loot.Best.Take(LootShown).Select(i => $"{i.Name} ({i.Exalts:0} ex)")), 430f);
+        if (loot.Areas.Count > 0) Text(TextOn, "Best maps: " + string.Join(", ", loot.Areas.Take(AreasShown).Select(a => $"{a.Name} ({a.PerHour:0} ex an hour, {a.Runs} runs)")), 430f);
+        if (Settings.ShowMore) Text(TextDim, $"From {loot.Maps} maps and {loot.Hours:0.#} hours recorded by Map Profit. Gear without a known price isn't counted.", 430f);
     }
 
     private bool MoneyList(string verdict, string title, Vector4 color)
@@ -839,6 +975,22 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
     {
         ImGui.PushStyleColor(ImGuiCol.FrameBg, TitleBg);
         ImGui.PushStyleColor(ImGuiCol.CheckMark, Accent);
+        bool all = Settings.Everything;
+        if (ImGui.Checkbox("EVERYTHING ON (untick to hide all of it at once)", ref all)) Settings.Everything = all;
+        if (Pill("Switch every part on", false, "allon")) SwitchAll(true);
+        ImGui.SameLine();
+        if (Pill("Switch every part off", false, "alloff")) SwitchAll(false);
+        bool auto = Settings.AutoTick;
+        if (ImGui.Checkbox("Tick steps for me when I finish them", ref auto)) Settings.AutoTick = auto;
+        Section("QUEST LIST");
+        QuestLines.DrawSettings(Settings.Quest);
+        Section("TABLET REMINDER");
+        TabletGuard.DrawSettings(Settings.Guard);
+        Section("MASTER OPTIONS");
+        MasterPicks.DrawSettings(Settings.MasterPick);
+        Section("SELL BUTTONS");
+        SellButtons.DrawSettings(Settings.Sell);
+        Section("FULL GUIDE");
         bool a = Settings.ShowPanel, b = Settings.AutoTrack, c = Settings.RelayLabels, h = Settings.HideOnHover, g = Settings.UseGameCount;
         if (ImGui.Checkbox("Read core tree progress from the game", ref g)) Settings.UseGameCount = g;
         if (ImGui.Checkbox("Show guide panel", ref a)) Settings.ShowPanel = a;
@@ -881,7 +1033,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         ImGui.SameLine();
         if (Pill("Open the folder", false, "ownopen")) Report(() => { Directory.CreateDirectory(ConfigDirectory); System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ConfigDirectory) { UseShellExecute = true }); });
         ImGui.SameLine();
-        if (Pill("Reload", false, "ownload")) Report(() => { LoadData(); _crafting = new CraftAdvisor(GameController, Graphics, LoadOwn<CraftData>("craft.json"), _prices, LeagueDay); _essences = new EssenceLabels(GameController, Graphics, LoadOwn<EssenceData>("essences.json"), _prices.InExalts, m => LogMessage(m)); _message = "Reloaded."; });
+        if (Pill("Reload", false, "ownload")) Report(() => { LoadData(); _crafting = NewAdvisor(); _essences = new EssenceLabels(GameController, Graphics, LoadOwn<EssenceData>("essences.json"), _prices.InExalts, m => LogMessage(m)); _message = "Reloaded."; });
         if (_message != "") Text(Gold, _message, 600f);
         Section("ATLAS TREE ROUTE");
         AtlasRoute.DrawSettings(Settings.Route);
@@ -892,14 +1044,21 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         Section("ESSENCE MONSTERS");
         EssenceLabels.DrawSettings(Settings.Essences);
         Section("CRAFT BUTTON");
-        CraftButton.DrawSettings(Settings.CraftButton);
-        if (Pill("Reset all progress", false, "reset")) { Settings.Points.Clear(); Settings.Done.Clear(); Settings.Log.Clear(); Settings.Seen.Clear(); Settings.Unspent = -1; Settings.AtlasUnlocked = false; }
+        CraftButton.DrawSettings(Settings.CraftButton, new[] { _craftData.transmute, _craftData.augment, _craftData.regal, _craftData.exalt, _craftData.other.alchemy, "Scroll of Wisdom" }.Concat(_craftData.essences.Select(e => e.name)));
+        if (Pill("Reset all progress", false, "reset")) { Settings.Points.Clear(); Settings.Done.Clear(); Settings.Unticked.Clear(); Settings.Kills.Clear(); Settings.BestWaystone = 0; Settings.Log.Clear(); Settings.Seen.Clear(); Settings.Unspent = -1; Settings.AtlasUnlocked = false; }
         ImGui.Separator();
         Text(TextDim, "Open your Atlas tree, then press this so I can wire up exact point reading. It writes AtlasProbe.txt in the plugin folder.", 400f);
         if (Pill("Run Atlas probe", false, "probe")) Probe();
         if (Pill("Run probe 2 (node ids and panel text)", false, "probe2")) Probe2();
         if (_probeMsg != "") Text(TextDim, _probeMsg, 400f);
         ImGui.PopStyleColor(2);
+    }
+
+    private void SwitchAll(bool on)
+    {
+        var s = Settings;
+        s.ShowPanel = s.RelayLabels = s.Quest.Show = s.Guard.Show = s.MasterPick.Show = s.Sell.Vendor = s.Sell.Merchant = on;
+        s.Route.Show = s.Route.ShowPicks = s.Craft.Show = s.BagCheck.ShowButton = s.CraftButton.Show = s.Essences.Show = on;
     }
 
     private static Vector4 ColorBox(string label, Vector4 value)

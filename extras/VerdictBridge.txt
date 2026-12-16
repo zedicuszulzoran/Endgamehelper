@@ -1,0 +1,34 @@
+using System;
+using ExileCore2;
+using ExileCore2.PoEMemory.MemoryObjects;
+
+namespace EquipmentCheck;
+
+// Not part of the original plugin. Lets EndgameHelper ask what Equipment Check thinks of an item, so nothing good is sent to a vendor.
+// It is a file of its own, so updates of Equipment Check leave it alone.
+public partial class EquipmentCheckCore
+{
+    private const string VerdictBridge = "EquipmentCheck.GetVerdict";
+
+    public override void OnLoad() { base.OnLoad(); ShareVerdict(); }
+    public override void AreaChange(AreaInstance area) { base.AreaChange(area); ShareVerdict(); }
+
+    private void ShareVerdict() => GameController?.PluginBridge?.SaveMethod(VerdictBridge, (Func<Entity, string>)Verdict);
+
+    /// <summary>"how many $ (0 to 3)|1 when it looks better than what you wear", or empty when the item isn't gear or can't be read.</summary>
+    private string Verdict(Entity item)
+    {
+        if (!Settings.Enable || _reader == null || _character == null || _build == null) return "";
+        var result = "";
+        Safely("Verdict for EndgameHelper", () =>
+        {
+            if (_reader.ReadGear(item) is not { } data) return;
+            CheckGearState();
+            ReadWorn();
+            var estimate = TradeValue.Estimate(data, NinjaPrice(item, data));
+            bool better = !_wornAddresses.Contains(item.Address) && RateGear(item) is { Tier: > 0 } rating && IsBetter(rating);
+            result = $"{(estimate.LevelOnly ? 0 : estimate.Tier)}|{(better ? 1 : 0)}"; // gear that's only good for levelling doesn't sell for enough
+        });
+        return result;
+    }
+}
