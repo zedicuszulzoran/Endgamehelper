@@ -36,6 +36,54 @@
    "gives": "31-35% lightning res"
   }
  ],
+ "topBaseLevel": 81,
+ "classSlots": {
+  "ring": "ring",
+  "amulet": "amulet",
+  "belt": "belt",
+  "boots": "boots",
+  "gloves": "gloves",
+  "helmet": "helmet",
+  "shield": "shield",
+  "focus": "focus",
+  "quiver": "quiver",
+  "jewel": "jewel",
+  "bodyarmour": "body_armour",
+  "buckler": "shield",
+  "bow": "weapon",
+  "crossbow": "weapon",
+  "spear": "weapon",
+  "onehandmace": "weapon",
+  "twohandmace": "weapon",
+  "onehandaxe": "weapon",
+  "twohandaxe": "weapon",
+  "onehandsword": "weapon",
+  "twohandsword": "weapon",
+  "flail": "weapon",
+  "claw": "weapon",
+  "dagger": "weapon",
+  "sceptre": "weapon",
+  "staff": "weapon",
+  "quarterstaff": "weapon",
+  "warstaff": "weapon",
+  "wand": "weapon",
+  "talisman": "weapon"
+ },
+ "other": {
+  "uniqueSellFrom": 3,
+  "stackSellFrom": 5,
+  "keepWaystonesFrom": 11,
+  "alchemy": "Orb of Alchemy",
+  "regal": "Regal Orb",
+  "transmute": "Orb of Transmutation",
+  "augment": "Orb of Augmentation",
+  "vendorClasses": [
+   "lifeflask",
+   "manaflask",
+   "utilityflask",
+   "relic"
+  ]
+ },
  "goods": {
   "ring": [
    {

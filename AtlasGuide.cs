@@ -523,15 +523,14 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
 
     private void Money()
     {
-        int day = _money.Day(DateTime.UtcNow);
+        int day = _prices.LeagueDay() ?? _money.Day(DateTime.UtcNow);
         var phase = _money.Phase(day);
         Section($"LEAGUE DAY {day}{(phase == null ? "" : "  -  " + phase.name)}");
-        if (phase == null) Text(TextDim, "This plan has run out. Ask for a fresh one.");
-        else foreach (var task in phase.@do)
-        {
-            Text(Gold, task.t, 430f);
-            if (task.prices != null) Text(TextDim, "    " + string.Join(", ", task.prices.Select(Priced)), 420f);
-        }
+        if (phase != null) Text(Gold, phase.tip, 430f);
+
+        Section("SELL OR HOLD TODAY, FROM PAST LEAGUES");
+        bool any = MoneyList("SELL", "Sell now", Gold) | MoneyList("HOLD", "Hold", TextOn);
+        if (!any) Text(TextDim, "Still downloading past prices. The first time takes a few minutes, and it needs NinjaPricer switched on.", 430f);
         Section("STEPS, IN ORDER");
         bool nextShown = false;
         foreach (var step in _money.steps)
@@ -545,7 +544,16 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             Text(TextDim, "    " + step.h, 420f);
             if (step.prices != null) Text(TextDim, "    Now: " + string.Join(", ", step.prices.Select(Priced)), 420f);
         }
-        Text(TextDim, "Prices are live from NinjaPricer. What to sell or hold comes from past leagues, so check before you hold anything dear.", 430f);
+        Text(TextDim, "Live prices and past leagues both come from poe.ninja. Past leagues are a guide, not a promise.", 430f);
+    }
+
+    private bool MoneyList(string verdict, string title, Vector4 color)
+    {
+        var names = _money.watch.Where(n => _prices.Trend(n).StartsWith(verdict + "|", StringComparison.Ordinal)).ToList();
+        if (names.Count == 0) return false;
+        Text(color, title + ":", 430f);
+        Text(TextDim, "    " + string.Join(", ", names.Select(Priced)), 420f);
+        return true;
     }
 
     private void Info()

@@ -33,7 +33,7 @@ public class LivePrices(GameController game)
 
     public double? InExalts(string name)
     {
-        if (DateTime.Now >= _clearAt) { _prices.Clear(); _clearAt = DateTime.Now + KeepFor; }
+        if (DateTime.Now >= _clearAt) { _prices.Clear(); _trends.Clear(); _clearAt = DateTime.Now + KeepFor; }
         if (_prices.TryGetValue(name, out var known)) return known;
         double? result = null;
         try
@@ -45,11 +45,48 @@ public class LivePrices(GameController game)
         return _prices[name] = result;
     }
 
+    private readonly Dictionary<string, string> _trends = new();
+
+    /// <summary>"SELL|why" or "HOLD|why" from past leagues, or empty when they don't agree or it isn't known yet.</summary>
+    public string Trend(string name)
+    {
+        if (DateTime.Now >= _clearAt) InExalts(name); // clears both caches
+        if (_trends.TryGetValue(name, out var known)) return known;
+        string result = "";
+        try
+        {
+            var getTrend = game.PluginBridge.GetMethod<Func<BaseItemType, string>>("NinjaPrice.GetTrendText");
+            if (getTrend != null && Bases.TryGetValue(name, out var type)) result = getTrend(type) ?? "";
+        }
+        catch { /* NinjaPricer is off or still loading */ }
+        return _trends[name] = result;
+    }
+
+    /// <summary>The day of the league, or null until NinjaPricer knows it.</summary>
+    public int? LeagueDay()
+    {
+        try { return game.PluginBridge.GetMethod<Func<int>>("NinjaPrice.GetLeagueDay")?.Invoke() is > 0 and var day ? day : null; }
+        catch { return null; }
+    }
+
+    /// <summary>What this exact item or stack is worth, or null when unknown.</summary>
+    public double? Worth(Entity item)
+    {
+        try
+        {
+            double worth = game.PluginBridge.GetMethod<Func<Entity, double>>("NinjaPrice.GetValue")?.Invoke(item) ?? 0;
+            return worth > 0 ? worth : null;
+        }
+        catch { return null; } // NinjaPricer is off or still loading
+    }
+
+    private Dictionary<string, BaseItemType> Bases =>
+        _bases ??= game.Files.BaseItemTypes.Contents.Values.Where(b => !string.IsNullOrEmpty(b.BaseName)).GroupBy(b => b.BaseName).ToDictionary(g => g.Key, g => g.First());
+
     private double Raw(string name)
     {
-        _bases ??= game.Files.BaseItemTypes.Contents.Values.Where(b => !string.IsNullOrEmpty(b.BaseName)).GroupBy(b => b.BaseName).ToDictionary(g => g.Key, g => g.First());
         var getValue = game.PluginBridge.GetMethod<Func<BaseItemType, double>>("NinjaPrice.GetBaseItemTypeValue");
-        return getValue != null && _bases.TryGetValue(name, out var type) ? getValue(type) : 0;
+        return getValue != null && Bases.TryGetValue(name, out var type) ? getValue(type) : 0;
     }
 }
 
@@ -57,6 +94,7 @@ public class LivePrices(GameController game)
 public class CraftAdvisor(GameController game, Graphics graphics, CraftData data, LivePrices prices)
 {
     private const float Pad = 10f, Gap = 8f;
+    private const string TabletClass = "TowerAugmentation";
     private static readonly TimeSpan RefreshEvery = TimeSpan.FromMilliseconds(500);
     private static readonly Color Back = Color.FromArgb(240, 23, 26, 31), Dim = Color.FromArgb(255, 200, 203, 210);
     private static readonly string[] Weapons = ["weapon", "bow", "crossbow", "spear", "mace", "warstaff", "staff", "wand", "sceptre", "sword", "axe", "claw", "dagger", "flail", "talisman"];
@@ -79,8 +117,7 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
         {
             _lastItem = item.Address;
             _refreshAt = DateTime.Now + RefreshEvery; // using an orb changes the item in place
-            var facts = Read(item);
-            _advice = facts == null ? null : CraftAdvice.For(facts, data, prices.InExalts);
+            _advice = Advise(item);
         }
         if (_advice == null || (_advice.Verdict == Verdict.Stop && !settings.ShowVendor)) return;
         Box(tip, _advice);
@@ -100,9 +137,9 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
         float width = lines.Max(l => graphics.MeasureText(l).X) + Pad * 2, height = lines.Count * lineHeight + Pad * 2;
         var window = game.Window.GetWindowRectangleTimeCache;
 
-        // Beside the tooltip: EnhancedTooltip already uses the space underneath
-        float x = tip.Left - width - Gap;
-        if (x < 0) x = tip.Right + Gap;
+        // Right of the tooltip, or left when there's no room. EnhancedTooltip already uses the space underneath.
+        float x = tip.Right + Gap;
+        if (x + width > window.Width && tip.Left - width - Gap >= 0) x = tip.Left - width - Gap;
         x = Math.Clamp(x, 0f, Math.Max(0f, window.Width - width));
         float y = Math.Clamp(tip.Top, 0f, Math.Max(0f, window.Height - height));
 
@@ -113,15 +150,48 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
             graphics.DrawText(lines[i], new Vector2(x + Pad, y + Pad + i * lineHeight), i == 0 ? accent : Dim);
     }
 
-    private ItemFacts Read(Entity item)
+    private Advice Advise(Entity item)
     {
-        var mods = item.GetComponent<Mods>();
-        if (mods == null) return null;
         var type = game.Files.BaseItemTypes.Translate(item.Path);
         if (type == null) return null;
+        var mods = item.GetComponent<Mods>();
+        var slot = mods == null || mods.ItemRarity == ItemRarity.Unique ? null : Slot(type);
+        if (slot != null) return Read(item, mods, slot) is { } gear ? CraftAdvice.For(gear, data, prices.InExalts) : null;
+        return ReadOther(item, mods, type) is { } other ? OtherAdvice.For(other, data.other, prices.InExalts) : null;
+    }
+
+    private string Slot(BaseItemType type)
+    {
         var tags = (type.Tags ?? []).Concat(type.MoreTagsFromPath ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var slot = data.goods.Keys.FirstOrDefault(k => k != "weapon" && tags.Contains(k)) ?? (Weapons.Any(tags.Contains) ? "weapon" : null);
-        if (slot == null) return null;
+        return data.goods.Keys.FirstOrDefault(k => k != "weapon" && tags.Contains(k))
+            ?? (Weapons.Any(tags.Contains) ? "weapon" : null)
+            ?? data.classSlots.GetValueOrDefault(PlainClass(type));
+    }
+
+    // "One Hand Mace" and "OneHandMace" are the same class
+    private static string PlainClass(BaseItemType type) => (type.ClassName ?? "").Replace(" ", "").ToLowerInvariant();
+
+    private OtherFacts ReadOther(Entity item, Mods mods, BaseItemType type)
+    {
+        var rarity = mods?.ItemRarity switch
+        {
+            ItemRarity.Magic => ItemKind.Magic, ItemRarity.Rare => ItemKind.Rare, ItemRarity.Unique => ItemKind.Unique, _ => ItemKind.Normal
+        };
+        int tier = item.GetComponent<ExileCore2.PoEMemory.Components.Map>()?.Tier ?? 0;
+        var price = prices.Worth(item);
+        OtherKind? kind = rarity == ItemKind.Unique ? OtherKind.Unique
+            : tier > 0 ? OtherKind.Waystone
+            : type.ClassName == TabletClass ? OtherKind.Tablet
+            : price != null ? OtherKind.Priced
+            : data.other.vendorClasses.Contains(PlainClass(type)) ? OtherKind.Junk
+            : null; // quest items and the like
+        if (kind == null) return null;
+        bool locked = mods?.IsMirrored == true || item.GetComponent<Base>()?.isCorrupted == true;
+        return new OtherFacts(kind.Value, rarity, locked, tier, mods?.ExplicitMods?.Count ?? 0, price, kind == OtherKind.Priced ? prices.Trend(type.BaseName) : "");
+    }
+
+    private static ItemFacts Read(Entity item, Mods mods, string slot)
+    {
         ItemKind? kind = mods.ItemRarity switch
         {
             ItemRarity.Normal => ItemKind.Normal, ItemRarity.Magic => ItemKind.Magic,
@@ -149,8 +219,8 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
     public static void DrawSettings(CraftSettings s)
     {
         bool show = s.Show, town = s.OnlyInTown, vendor = s.ShowVendor;
-        if (ImGui.Checkbox("Show craft advice when I hover an item", ref show)) s.Show = show;
-        if (ImGui.Checkbox("Craft advice only in town and hideout", ref town)) s.OnlyInTown = town;
+        if (ImGui.Checkbox("Show advice when I hover an item (craft, sell or vendor)", ref show)) s.Show = show;
+        if (ImGui.Checkbox("Hover advice only in town and hideout", ref town)) s.OnlyInTown = town;
         if (ImGui.Checkbox("Also say when to vendor an item", ref vendor)) s.ShowVendor = vendor;
     }
 }

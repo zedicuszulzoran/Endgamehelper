@@ -1,17 +1,17 @@
 {
- "_note": "Money tab. Days count from league start. auto = tree:points that ticks the step by itself. prices = items looked up live in NinjaPricer.",
+ "_note": "Money tab. NinjaPricer supplies the league day, live prices and what past leagues did next. auto = tree:points that ticks the step by itself. watch = items checked against past leagues every day.",
  "leagueStartUtc": "2026-12-11T19:00:00Z",
  "lastDay": 60,
  "steps": [
   {
    "id": "cash1",
-   "t": "Cap fire resistance and level your gems",
+   "t": "Cap fire resistance at 75% and level your gems",
    "h": "Two Greater Desert Runes (boots and helmet), then your level 18 Ice Shot. Deaths cost more than any farm makes."
   },
   {
    "id": "cash2",
-   "t": "Stop running tier 6 maps: step up to 11, 12, then 13",
-   "h": "You already clear 11 and 12 in 4 to 5 minutes. Greater and Perfect orbs don't drop in low-tier maps. Combine 3 spare Waystones into the next tier."
+   "t": "Run tier 12 now, then 13 once your resistances are capped",
+   "h": "Greater and Perfect orbs don't drop in low-tier maps. Combine 3 spare Waystones into the next tier."
   },
   {
    "id": "cash3",
@@ -56,68 +56,42 @@
    "from": 1,
    "to": 7,
    "name": "Week 1",
-   "do": [
-    {
-     "t": "SELL every day. These usually fall fast",
-     "prices": [
-      "Preserved Collarbone",
-      "Preserved Rib",
-      "Preserved Jawbone",
-      "Greater Essence of Opulence",
-      "Orb of Chance"
-     ]
-    },
-    {
-     "t": "HOLD one or two of each. These rose in past leagues",
-     "prices": [
-      "Omen of Light",
-      "Omen of Sinistral Annulment",
-      "Omen of Dextral Annulment"
-     ]
-    },
-    {
-     "t": "SPEND spare Exalted Orbs on gear and maps. They lose value against Divines",
-     "prices": [
-      "Divine Orb"
-     ]
-    }
-   ]
+   "tip": "Exalted Orbs lose value fastest now. Keep about 10 for crafting and turn the rest into Divine or Chaos Orbs."
   },
   {
    "from": 8,
    "to": 20,
    "name": "Weeks 2 and 3",
-   "do": [
-    {
-     "t": "SELL catalysts that popular builds use",
-     "prices": [
-      "Reaver Catalyst",
-      "Sibilant Catalyst",
-      "Tul's Catalyst"
-     ]
-    },
-    {
-     "t": "SELL part of your held omens. Don't wait for the very top",
-     "prices": [
-      "Omen of Light"
-     ]
-    }
-   ]
+   "tip": "Sell part of anything you held once it stops rising. Don't wait for the very top."
   },
   {
    "from": 21,
    "to": 60,
    "name": "Week 4 on",
-   "do": [
-    {
-     "t": "SELL the rest of your held omens, bones and fragments",
-     "prices": [
-      "Omen of Light",
-      "Ancient Jawbone",
-      "Ancient Rib"
-     ]
-    }
-   ]
+   "tip": "Sell what's left of your held omens, bones and fragments."
   }
+ ],
+ "watch": [
+  "Exalted Orb",
+  "Chaos Orb",
+  "Orb of Chance",
+  "Orb of Annulment",
+  "Regal Orb",
+  "Vaal Orb",
+  "Greater Exalted Orb",
+  "Perfect Jeweller's Orb",
+  "Gemcutter's Prism",
+  "Fracturing Orb",
+  "Omen of Light",
+  "Omen of Abyssal Echoes",
+  "Omen of Whittling",
+  "Omen of Sinistral Necromancy",
+  "Preserved Rib",
+  "Preserved Collarbone",
+  "Ancient Jawbone",
+  "Ancient Rib",
+  "Ancient Collarbone",
+  "Greater Essence of Opulence",
+  "Greater Essence of Ruin"
  ]
 }

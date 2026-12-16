@@ -6,13 +6,13 @@ using System.Linq;
 namespace AtlasGuide;
 
 public class MoneyStep { public string id, t, h, auto; public string[] prices; }
-public class MoneyTask { public string t; public string[] prices; }
-public class MoneyPhase { public int from, to; public string name; public List<MoneyTask> @do; }
+public class MoneyPhase { public int from, to; public string name, tip; }
 
 public class MoneyPlan
 {
     public string leagueStartUtc;
     public int lastDay;
+    public string[] watch;
     public List<MoneyStep> steps;
     public List<MoneyPhase> phases;
 
