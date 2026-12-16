@@ -1,0 +1,13 @@
+{
+ "_note": "Essence monsters. Chances of a Vaal Orb on one, from community counts (u4n.com and poe2path.com, read 16 Dec 2026), not from the game's makers. upgrades = what each tier turns into on an upgrade.",
+ "vaalOrb": "Vaal Orb",
+ "freed": 0.35,
+ "rerolled": 0.35,
+ "added": 0.25,
+ "unchanged": 0.04,
+ "upgraded": 0.01,
+ "upgrades": { "Lesser": "Normal", "Normal": "Greater", "Greater": "Corrupted", "Perfect": "Corrupted" },
+ "corrupted": [ "Essence of Horror", "Essence of Hysteria", "Essence of Delirium", "Essence of Insanity" ],
+ "special": [ "Essence of the Abyss", "Essence of the Breach" ],
+ "kinds": [ "Abrasion", "Alacrity", "Battle", "Command", "Electricity", "Enhancement", "Flames", "Grounding", "Haste", "Ice", "Insulation", "Opulence", "Ruin", "Seeking", "Sorcery", "Thawing", "the Body", "the Infinite", "the Mind" ]
+}

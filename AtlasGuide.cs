@@ -48,6 +48,7 @@ public class AtlasGuideSettings : ISettings
     public CraftSettings Craft { get; set; } = new();
     public BagCheckSettings BagCheck { get; set; } = new();
     public CraftButtonSettings CraftButton { get; set; } = new();
+    public EssenceSettings Essences { get; set; } = new();
     public PanelTextSizes TextSizes { get; set; } = new();
 }
 
@@ -108,6 +109,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
     private CraftAdvisor _crafting;
     private BagCheck _bagCheck;
     private CraftButton _craftButton;
+    private EssenceLabels _essences;
     private DateTime _craftErrorAt;
     private const int MaxPanelDepth = 8;
     private const int MaxPanelElements = 1500;
@@ -129,6 +131,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             _prices = new LivePrices(GameController);
             _crafting = new CraftAdvisor(GameController, Graphics, LoadOwn<CraftData>("craft.json"), _prices, LeagueDay);
             _bagCheck = new BagCheck(GameController, Graphics, ConfigDirectory, item => _crafting.Advise(item));
+            _essences = new EssenceLabels(GameController, Graphics, LoadOwn<EssenceData>("essences.json"), _prices.InExalts, m => LogMessage(m));
             _craftButton = new CraftButton(GameController, Graphics, ConfigDirectory, item => _crafting.Advise(item), _prices.InExalts);
         }
         catch (Exception e) { LogError($"EndgameHelper: could not load its data: {e.Message}"); return false; }
@@ -139,7 +142,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         return true;
     }
 
-    private static readonly string[] DataFiles = { "atlas.json", "money.json", "craft.json" };
+    private static readonly string[] DataFiles = { "atlas.json", "money.json", "craft.json", "essences.json" };
     private string OwnFile(string file) => Path.Combine(ConfigDirectory, "my_" + file);
     private Strategy Following => _strategies?.All.FirstOrDefault(s => s.id == Settings.Mechanic);
 
@@ -434,6 +437,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
     {
         try
         {
+            _essences.Draw(Settings.Essences);
             _bagCheck.Draw(Settings.BagCheck);
             _craftButton.Draw(Settings.CraftButton, _bagCheck.Place);
             _crafting.Draw(Settings.Craft);
@@ -867,7 +871,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         ImGui.SameLine();
         if (Pill("Open the folder", false, "ownopen")) Report(() => { Directory.CreateDirectory(ConfigDirectory); System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ConfigDirectory) { UseShellExecute = true }); });
         ImGui.SameLine();
-        if (Pill("Reload", false, "ownload")) Report(() => { LoadData(); _crafting = new CraftAdvisor(GameController, Graphics, LoadOwn<CraftData>("craft.json"), _prices, LeagueDay); _message = "Reloaded."; });
+        if (Pill("Reload", false, "ownload")) Report(() => { LoadData(); _crafting = new CraftAdvisor(GameController, Graphics, LoadOwn<CraftData>("craft.json"), _prices, LeagueDay); _essences = new EssenceLabels(GameController, Graphics, LoadOwn<EssenceData>("essences.json"), _prices.InExalts, m => LogMessage(m)); _message = "Reloaded."; });
         if (_message != "") Text(Gold, _message, 600f);
         Section("ATLAS TREE ROUTE");
         AtlasRoute.DrawSettings(Settings.Route);
@@ -875,6 +879,8 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         CraftAdvisor.DrawSettings(Settings.Craft);
         Section("BAG CHECK BUTTON");
         BagCheck.DrawSettings(Settings.BagCheck);
+        Section("ESSENCE MONSTERS");
+        EssenceLabels.DrawSettings(Settings.Essences);
         Section("CRAFT BUTTON");
         CraftButton.DrawSettings(Settings.CraftButton);
         if (Pill("Reset all progress", false, "reset")) { Settings.Points.Clear(); Settings.Done.Clear(); Settings.Log.Clear(); Settings.Seen.Clear(); Settings.Unspent = -1; Settings.AtlasUnlocked = false; }
