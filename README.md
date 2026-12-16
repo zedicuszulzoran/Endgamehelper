@@ -8,7 +8,8 @@ An ExileCore2 (Path of Exile 2) plugin that guides you through the 1.0 endgame.
 - **Roadmap:** a checklist from your first Waystones to your second mechanic.
 - **Core tree:** suggested node order, starting paths and choice nodes.
 - **Atlas tree route:** circles your next points on the open Atlas tree, joins them with lines and marks which option to pick. It only draws, and never clicks or spends points.
-- **Mechanics:** where each mechanic's points come from.
+- **Mechanics:** pick a league mechanic and follow its money-making plan: what to set up once, what to do every map, Tablets, what to sell with live prices, and what to avoid. With ExileMaps, the route also favours maps that have it.
+- **Make it yours:** change any strategy or add your own in the settings, choose which tabs show, set the colours, or edit copies of every guide file.
 - **Masters:** how to unlock every Hilda, Doryani and Jado point, which Master to do next, and good picks for each. Steps tick themselves when you open a Master's window on the Atlas.
 - **Hover advice:** hover any item in town or your hideout to see the next step: craft it, price check and sell it, or vendor it. Covers gear, uniques, waystones, tablets, currency and flasks. What counts as worth selling gets stricter as the league gets older.
 - **Money:** the league day, what to farm next, and what to sell or hold today.
@@ -32,4 +33,6 @@ An ExileCore2 (Path of Exile 2) plugin that guides you through the 1.0 endgame.
 - Prices come from the NinjaPricer plugin. Without it, advice still shows but says "price unknown".
 - Sell and hold advice from past leagues needs a NinjaPricer version that provides `NinjaPrice.GetTrendText` and `NinjaPrice.GetLeagueDay`. With the standard NinjaPricer that part stays empty.
 - Craft rules are in `craft.json` and the money plan is in `money.json`. The plan is written for an Ice Shot bow build.
-- Guide text lives in `atlas.json`. Restart ExileCore2 after editing it.
+- Strategies are in `mechanics.json` (checked 16 December 2026) and the other guide text is in `atlas.json`.
+- To change them, use **Your own strategies** or **Your own guide files** in the settings. Your versions are saved in `config/AtlasGuide` and survive plugin updates. A guide file you've copied no longer gets updates until you delete the copy.
+- The ExileMaps part needs a version that asks for `EndgameHelper.GetMechanics`. The standard ExileMaps ignores it.

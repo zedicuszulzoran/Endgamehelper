@@ -14,7 +14,7 @@ namespace AtlasGuide;
 public class RouteNode { public int id, from; public string name, why; }
 
 /// <summary>Which numbered option to take on a point that offers a choice, counted as the game numbers them.</summary>
-public class OptionPick { public int id, option; public string text; }
+public class OptionPick { public int id, option; public string text, label; } // label replaces the number
 
 public class RouteSettings
 {
@@ -98,7 +98,7 @@ public static class AtlasRoute
             {
                 if (p.PassiveSkill is not { } skill || !byId.TryGetValue(skill.PassiveId, out var pick)) continue;
                 var r = p.GetClientRectCache;
-                var text = pick.option.ToString();
+                var text = pick.label ?? pick.option.ToString();
                 var size = g.MeasureText(text);
                 g.DrawTextWithBackground(text, new Vector2(r.Center.X, r.Center.Y - size.Y * 0.5f), Rgb(s.PickColor), FontAlign.Center, Color.FromArgb(230, 10, 10, 14));
             }

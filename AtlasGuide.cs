@@ -26,6 +26,9 @@ public class AtlasGuideSettings : ISettings
 {
     public ToggleNode Enable { get; set; } = new ToggleNode(true);
     public bool ShowPanel { get; set; } = true;
+    public string Mechanic { get; set; } // the strategy being followed
+    public HashSet<string> HiddenTabs { get; set; } = new();
+    public PanelColors Colors { get; set; } = new();
     public bool AutoTrack { get; set; } = true;
     public bool RelayLabels { get; set; }
     public bool HideOnHover { get; set; } = true;
@@ -43,6 +46,15 @@ public class AtlasGuideSettings : ISettings
     public RouteSettings Route { get; set; } = new();
     public CraftSettings Craft { get; set; } = new();
     public PanelTextSizes TextSizes { get; set; } = new();
+}
+
+public class PanelColors
+{
+    public Vector4 Heading { get; set; } = new(0.64f, 0.58f, 0.98f, 1f);
+    public Vector4 Text { get; set; } = new(0.90f, 0.91f, 0.93f, 1f);
+    public Vector4 Hint { get; set; } = new(0.55f, 0.57f, 0.62f, 1f);
+    public Vector4 Next { get; set; } = new(0.98f, 0.82f, 0.10f, 1f);
+    public Vector4 Background { get; set; } = new(0.09f, 0.10f, 0.12f, 0.96f);
 }
 
 /// <summary>Text sizes in pixels, one per part of the panel.</summary>
@@ -71,13 +83,13 @@ public class Data
 public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
 {
     private static readonly Vector4 Accent = new(0.49f, 0.36f, 0.99f, 1f);
-    private static readonly Vector4 Heading = new(0.64f, 0.58f, 0.98f, 1f);
-    private static readonly Vector4 PanelBg = new(0.09f, 0.10f, 0.12f, 0.96f);
+    private static PanelColors _colors = new(); // the current settings, refreshed before each draw
+    private static Vector4 Heading => _colors.Heading;
     private static readonly Vector4 TitleBg = new(0.13f, 0.13f, 0.21f, 1f);
     private static readonly Vector4 TickBox = new(0.30f, 0.29f, 0.45f, 1f);
-    private static readonly Vector4 TextOn = new(0.90f, 0.91f, 0.93f, 1f);
-    private static readonly Vector4 TextDim = new(0.55f, 0.57f, 0.62f, 1f);
-    private static readonly Vector4 Gold = new(0.98f, 0.82f, 0.10f, 1f);
+    private static Vector4 TextOn => _colors.Text;
+    private static Vector4 TextDim => _colors.Hint;
+    private static Vector4 Gold => _colors.Next;
     private static readonly Vector4 Green = new(0.30f, 0.85f, 0.45f, 1f);
     private static readonly string[] Tabs = { "Overview", "Roadmap", "Core tree", "Mechanics", "Masters", "Info", "Money" };
     private const int TabsPerRow = 6;
@@ -86,6 +98,9 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
 
     private Data _d;
     private MoneyPlan _money;
+    private StrategyBook _strategies;
+    private StrategyEditor _editor;
+    private string _message = "";
     private LivePrices _prices;
     private CraftAdvisor _crafting;
     private DateTime _craftErrorAt;
@@ -105,13 +120,51 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         // atlas.json is built into the dll (see the csproj), because ExileCore2 runs plugins from Plugins\Temp without loose data files
         try
         {
-            _d = Load<Data>("atlas.json");
-            _money = Load<MoneyPlan>("money.json");
+            LoadData();
             _prices = new LivePrices(GameController);
-            _crafting = new CraftAdvisor(GameController, Graphics, Load<CraftData>("craft.json"), _prices, LeagueDay);
+            _crafting = new CraftAdvisor(GameController, Graphics, LoadOwn<CraftData>("craft.json"), _prices, LeagueDay);
         }
         catch (Exception e) { LogError($"EndgameHelper: could not load its data: {e.Message}"); return false; }
+        // ExileMaps asks for this, so maps with your mechanic are worth more on the route
+        GameController.PluginBridge.SaveMethod("EndgameHelper.GetMechanics", () => Settings.Enable.Value && Following?.search is { Length: > 0 } word ? new[] { word } : Array.Empty<string>());
         return true;
+    }
+
+    private static readonly string[] DataFiles = { "atlas.json", "money.json", "craft.json" };
+    private string OwnFile(string file) => Path.Combine(ConfigDirectory, "my_" + file);
+    private Strategy Following => _strategies?.All.FirstOrDefault(s => s.id == Settings.Mechanic);
+
+    private void LoadData()
+    {
+        _d = LoadOwn<Data>("atlas.json");
+        _money = LoadOwn<MoneyPlan>("money.json");
+        _strategies = new StrategyBook(Load<StrategyFile>("mechanics.json").list, OwnFile("mechanics.json"));
+        try { _strategies.Load(); }
+        catch (Exception e) { LogError($"EndgameHelper: my_mechanics.json has a mistake in it, so only the built-in strategies are showing: {e.Message}"); }
+        _editor = new StrategyEditor(_strategies, m => _message = m);
+    }
+
+    // Your own copy wins. If it has a mistake in it, the built-in one is used and the mistake is reported.
+    private T LoadOwn<T>(string file)
+    {
+        var path = OwnFile(file);
+        if (File.Exists(path))
+        {
+            try { if (JsonConvert.DeserializeObject<T>(File.ReadAllText(path)) is { } own) return own; }
+            catch (Exception e) { LogError($"EndgameHelper: my_{file} has a mistake in it, so the built-in one is used: {e.Message}"); }
+        }
+        return Load<T>(file);
+    }
+
+    private void CopyForEditing()
+    {
+        Directory.CreateDirectory(ConfigDirectory);
+        foreach (var file in DataFiles.Where(f => !File.Exists(OwnFile(f))))
+        {
+            using var from = typeof(AtlasGuide).Assembly.GetManifestResourceStream(file);
+            using var to = File.Create(OwnFile(file));
+            from.CopyTo(to);
+        }
     }
 
     private static T Load<T>(string file)
@@ -188,12 +241,18 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         var ui = GameController.IngameState.IngameUi;
         if (ui.WorldMap?.AtlasPanel?.IsVisible != true || ui.AtlasTreePanel?.IsVisible == true) return;
         var texts = MasterReader.Texts(ui, GameController.Window.GetWindowRectangleTimeCache.Height);
+        if (MasterText.BeastsDone(texts) is { } beasts && beasts > Earned("Hilda")) TickMaster("Hilda", beasts);
         if (MasterText.Read(texts) is not { } found) { SaveUnreadMaster(texts); return; }
-        var master = _d.masters.FirstOrDefault(m => m.name == found.Name);
+        TickMaster(found.Name, found.Earned);
+    }
+
+    private void TickMaster(string name, int earned)
+    {
+        var master = _d.masters.FirstOrDefault(m => m.name == name);
         if (master == null) return;
-        if (Settings.MasterPoints.GetValueOrDefault(found.Name, -1) != found.Earned) LogMessage($"EndgameHelper: {found.Name} has {found.Earned} points");
-        Settings.MasterPoints[found.Name] = found.Earned;
-        foreach (var step in master.steps.Take(found.Earned)) Settings.Done.Add(step.id);
+        if (Settings.MasterPoints.GetValueOrDefault(name, -1) != earned) LogMessage($"EndgameHelper: {name} has {earned} points");
+        Settings.MasterPoints[name] = earned;
+        foreach (var step in master.steps.Take(earned)) Settings.Done.Add(step.id);
     }
 
     // When a window mentions a Master but can't be read, its text is kept so the reader can be fixed
@@ -434,7 +493,8 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
     private void DrawPanel()
     {
         _sizes = Settings.TextSizes;
-        ImGui.PushStyleColor(ImGuiCol.WindowBg, PanelBg);
+        _colors = Settings.Colors;
+        ImGui.PushStyleColor(ImGuiCol.WindowBg, _colors.Background);
         ImGui.PushStyleColor(ImGuiCol.FrameBg, TickBox);
         ImGui.PushStyleColor(ImGuiCol.CheckMark, Accent);
         ImGui.PushStyleColor(ImGuiCol.Button, TitleBg);
@@ -451,9 +511,12 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             ImGui.TextColored(TextOn, "EndgameHelper  -  Endgame progression (1.0)");
             TextSize.Pop();
             if (Settings.HideOnHover) Text(TextDim, "Hides when you point at the text. Hold Ctrl to tick boxes.");
+            int shown = 0;
             for (int i = 0; i < Tabs.Length; i++)
             {
-                if (i > 0 && i != TabsPerRow) ImGui.SameLine();
+                if (Settings.HiddenTabs.Contains(Tabs[i])) continue;
+                if (shown > 0 && shown % TabsPerRow != 0) ImGui.SameLine();
+                shown++;
                 if (Pill(Tabs[i], Settings.Tab == i, "tab" + i)) Settings.Tab = i;
             }
             _headerBottom = ImGui.GetCursorScreenPos().Y;
@@ -486,6 +549,14 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             if (ImGui.SmallButton("Mark done##next")) Mark(next, true);
         }
         else Text(Green, "Roadmap complete.");
+
+        if (Following is { } farm)
+        {
+            Section("FARMING: " + farm.name.ToUpperInvariant());
+            var todo = farm.setup.Where((_, i) => !Settings.Done.Contains(farm.StepId(i))).FirstOrDefault();
+            Text(Gold, todo ?? farm.loop.FirstOrDefault() ?? "");
+            Text(TextDim, "Every step and what to sell: Mechanics tab.");
+        }
 
         var earn = _money.steps.FirstOrDefault(s => !MoneyPlan.IsDone(s, Settings.Done, Pts));
         if (earn != null) { Section("NEXT FOR MONEY"); Text(Gold, earn.t); Text(TextDim, "Full plan and what to sell: Money tab."); }
@@ -558,8 +629,61 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
 
     private void Mechanics()
     {
-        Text(TextDim, "Fill one tree at a time. Abyss, Expedition and Ritual are the strong early picks.");
-        foreach (var t in _d.trees.Where(t => t.id != "core")) TreeRow(t, true);
+        int shown = 0;
+        foreach (var each in _strategies.All)
+        {
+            if (shown > 0 && shown % StrategiesPerRow != 0) ImGui.SameLine();
+            shown++;
+            bool on = each.id == Settings.Mechanic;
+            if (Pill(each.name, on, "mech" + each.id)) Settings.Mechanic = on ? null : each.id;
+        }
+        _headerBottom = ImGui.GetCursorScreenPos().Y; // these buttons stay usable too
+        if (Following is { } s) StrategyGuide(s);
+        else Text(Gold, "Pick a mechanic above and I'll guide you through farming it. Expedition and Abyss are the top two right now. Abyss suits a fast bow best.", 430f);
+        Section("MECHANIC TREES");
+        foreach (var t in _d.trees.Where(t => t.id != "core" && (Following == null || Following.tree == t.id))) TreeRow(t, true);
+    }
+
+    private const int StrategiesPerRow = 4;
+
+    private void StrategyGuide(Strategy s)
+    {
+        Text(Green, $"{s.name}: {s.rating}", 430f);
+        Text(TextDim, $"Needs: {s.needs}", 430f);
+        Text(TextDim, $"Cost: {s.cost}", 430f);
+        Text(TextDim, "ExileMaps now favours maps that have it, after your quest stops.", 430f);
+        if (s.setup.Count > 0) Section("DO ONCE");
+        bool nextShown = false;
+        for (int i = 0; i < s.setup.Count; i++)
+        {
+            bool done = Settings.Done.Contains(s.StepId(i)), on = done;
+            if (ImGui.Checkbox($"##{s.StepId(i)}", ref on)) { if (on) Settings.Done.Add(s.StepId(i)); else Settings.Done.Remove(s.StepId(i)); }
+            ImGui.SameLine();
+            Text(done ? TextDim : nextShown ? TextOn : Gold, s.setup[i], 400f);
+            nextShown |= !done;
+        }
+        if (s.loop.Count > 0) Section("EVERY MAP, IN ORDER");
+        for (int i = 0; i < s.loop.Count; i++) Text(TextOn, $"{i + 1}. {s.loop[i]}", 430f);
+        StrategyList("TABLETS", s.tablets);
+        StrategyList("ATLAS TREE", s.atlas);
+        if (s.sell.Count > 0)
+        {
+            Section("WHAT TO SELL, BEST FIRST");
+            foreach (var name in s.sell.OrderByDescending(n => _prices.InExalts(n) ?? 0))
+            {
+                var trend = _prices.Trend(name);
+                Text(trend.StartsWith("SELL", StringComparison.Ordinal) ? Gold : TextOn, $"- {Priced(name)}{(trend.Length == 0 ? "" : trend.StartsWith("SELL", StringComparison.Ordinal) ? "  sell now" : "  hold")}", 430f);
+            }
+        }
+        StrategyList("AVOID", s.avoid);
+        if (!string.IsNullOrEmpty(s.source)) Text(TextDim, "From: " + s.source, 430f);
+    }
+
+    private static void StrategyList(string title, List<string> lines)
+    {
+        if (lines == null || lines.Count == 0) return;
+        Section(title);
+        foreach (var line in lines) Text(TextOn, "- " + line, 430f);
     }
 
     private int _master;
@@ -596,7 +720,11 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         foreach (var rule in _d.masterRules) Text(TextDim, "- " + rule, 430f);
     }
 
-    private string Priced(string name) => _prices.InExalts(name) is { } ex ? $"{name} {ex:0.#} ex" : $"{name} (no price)";
+    private string Priced(string name)
+    {
+        if (_prices.InExalts(name) is not { } ex) return $"{name} (no price)";
+        return _prices.InExalts("Divine Orb") is > 0 and var divine && ex >= divine ? $"{name} {ex / divine:0.#} div" : $"{name} {ex:0.#} ex";
+    }
 
     private int LeagueDay() => _prices.LeagueDay() ?? _money.Day(DateTime.UtcNow);
 
@@ -667,6 +795,31 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         sizes.Steps = TextSize.Slider("Panel steps", sizes.Steps);
         sizes.Hints = TextSize.Slider("Panel grey hints", sizes.Hints);
         sizes.RelayLabel = TextSize.Slider("Precursor Relay label", sizes.RelayLabel);
+        Section("TABS TO SHOW");
+        for (int i = 0; i < Tabs.Length; i++)
+        {
+            bool on = !Settings.HiddenTabs.Contains(Tabs[i]);
+            if (i > 0 && i != TabsPerRow) ImGui.SameLine();
+            if (ImGui.Checkbox(Tabs[i], ref on)) { if (on) Settings.HiddenTabs.Remove(Tabs[i]); else Settings.HiddenTabs.Add(Tabs[i]); }
+        }
+        Section("COLOURS");
+        var colors = _colors = Settings.Colors;
+        colors.Heading = ColorBox("Headings", colors.Heading);
+        colors.Text = ColorBox("Text", colors.Text);
+        colors.Hint = ColorBox("Hints", colors.Hint);
+        colors.Next = ColorBox("Next step", colors.Next);
+        colors.Background = ColorBox("Background", colors.Background);
+        Section("YOUR OWN STRATEGIES");
+        Text(TextDim, "Change any strategy, or add one. * marks yours. Removing your version of a built-in one brings the original back.", 600f);
+        _editor.Draw();
+        Section("YOUR OWN GUIDE FILES");
+        Text(TextDim, "Makes copies of every step, tip, Atlas pick, price rule and money step for you to edit in Notepad. Once a copy exists it's used instead of mine, so you won't get my updates to that file until you delete it.", 600f);
+        if (Pill("Make copies to edit", false, "owncopy")) Report(() => { CopyForEditing(); _message = "Copies are in config\\AtlasGuide. Edit them, then press Reload."; });
+        ImGui.SameLine();
+        if (Pill("Open the folder", false, "ownopen")) Report(() => { Directory.CreateDirectory(ConfigDirectory); System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ConfigDirectory) { UseShellExecute = true }); });
+        ImGui.SameLine();
+        if (Pill("Reload", false, "ownload")) Report(() => { LoadData(); _crafting = new CraftAdvisor(GameController, Graphics, LoadOwn<CraftData>("craft.json"), _prices, LeagueDay); _message = "Reloaded."; });
+        if (_message != "") Text(Gold, _message, 600f);
         Section("ATLAS TREE ROUTE");
         AtlasRoute.DrawSettings(Settings.Route);
         Section("HOVER ADVICE");
@@ -678,6 +831,18 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         if (Pill("Run probe 2 (node ids and panel text)", false, "probe2")) Probe2();
         if (_probeMsg != "") Text(TextDim, _probeMsg, 400f);
         ImGui.PopStyleColor(2);
+    }
+
+    private static Vector4 ColorBox(string label, Vector4 value)
+    {
+        ImGui.ColorEdit4(label + "##color", ref value);
+        return value;
+    }
+
+    private void Report(Action act)
+    {
+        try { act(); }
+        catch (Exception e) { _message = "That didn't work: " + e.Message; }
     }
 
     // Dumps the allocated node ids, the visible text of the Atlas tree panel, and any Atlas-related game file tables

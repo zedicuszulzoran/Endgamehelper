@@ -105,7 +105,7 @@
     {
      "id": "p1b",
      "t": "Complete your first Precursor Tower to raise the Fortress",
-     "h": "Towers reveal nearby maps. They give no Atlas points themselves.",
+     "h": "Towers reveal nearby maps. Guides disagree on whether a tower also gives Atlas points, so watch your counter after one.",
      "pl": "ExileMaps"
     }
    ]
@@ -305,6 +305,16 @@
    "Biome masteries",
    "3 options each (Forest, Swamp, Water, Mountain, Desert, Grass)",
    "What you are short on"
+  ],
+  [
+   "Added content (Overlord's Influence, Overlord's Domain, The Chosen Path)",
+   "Early: Shrines wherever it's offered. Later: your own mechanic (Abyss: Rogue Exiles, Ritual: Summoning Circles)",
+   "Shrines early"
+  ],
+  [
+   "Nemesis Rising, later on",
+   "Early: Rarity. Strong build: Effectiveness. Abyss: additional rares (option 3)",
+   "Rarity for now"
   ]
  ],
  "sources": [
@@ -355,6 +365,9 @@
   ]
  ],
  "tips": [
+  "The quickest Atlas points: follow the main quest line (Enigma Chambers, Arbiter of Ash, then Arbiter of Divinity). Each Arbiter kill gives 3 points and can be repeated.",
+  "Then do Conquerors of the Atlas once for its permanent rarity bonus. Use tier 15 Waystones on supply maps and tier 1 on the travel and war maps, which cuts the supplies you need.",
+  "Waystones only go up a tier from Powerful Map Bosses, so use your highest one there. Doryani sells one tier below your best (up to 14) and restocks when you level up.",
   "Allocated points can't be refunded, but choice nodes can be switched for free. Only the order matters.",
   "Only the area owner gets Arbiter, Ancient Modifier and pinnacle points. Take turns opening maps in a group.",
   "Adaptive Biology and Mutating Monsters add dangerous rare mods. If you die a lot, delay Mutating Monsters.",
@@ -470,6 +483,24 @@
  ],
  "route": [
   {
+   "id": 43159,
+   "from": 25703,
+   "name": "Scattered Relics",
+   "why": "300% more Shrines. Shrine points first: they speed up everything else"
+  },
+  {
+   "id": 56321,
+   "from": 23851,
+   "name": "Seasonal Blessing",
+   "why": "Shrine buffs 50% stronger and longer"
+  },
+  {
+   "id": 35678,
+   "from": 56321,
+   "name": "Divined Blessing",
+   "why": "Choose option 1: Seeking Shrines (rarity)"
+  },
+  {
    "id": 64838,
    "from": 59620,
    "name": "Nemesis Rising",
@@ -516,18 +547,6 @@
    "from": 14747,
    "name": "Eons of Domination",
    "why": "20% boss rarity, 10% more Waystones from bosses"
-  },
-  {
-   "id": 56321,
-   "from": 23851,
-   "name": "Seasonal Blessing",
-   "why": "Shrine buffs 50% stronger and longer"
-  },
-  {
-   "id": 35678,
-   "from": 56321,
-   "name": "Divined Blessing",
-   "why": "Choose option 1: Seeking Shrines (rarity)"
   },
   {
    "id": 36527,
@@ -581,7 +600,7 @@
    "id": 717,
    "from": 52081,
    "name": "Grass Mastery",
-   "why": "Choose option 2: Perfect Currency"
+   "why": "Choose option 1"
   },
   {
    "id": 39067,
@@ -682,8 +701,8 @@
   },
   {
    "id": 717,
-   "option": 2,
-   "text": "Perfect Currency"
+   "option": 1,
+   "text": "First option (16 Dec guide)"
   },
   {
    "id": 39795,
@@ -702,8 +721,8 @@
   },
   {
    "id": 49430,
-   "option": 3,
-   "text": "Pack size"
+   "option": 1,
+   "text": "More from chests"
   },
   {
    "id": 5401,

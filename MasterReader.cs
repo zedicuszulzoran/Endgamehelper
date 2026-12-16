@@ -21,12 +21,20 @@ public static class MasterText
     public static (string Name, int Earned)? Read(IEnumerable<string> texts)
     {
         var all = Regex.Replace(string.Join(" ", texts), @"\s+", " ");
-        var title = Title.Match(all);
         var points = Points.Match(all);
-        if (!title.Success || !points.Success) return null;
+        // The quest log on the same screen also names the Masters, so only the title just above the points counts
+        var title = points.Success ? Title.Matches(all).LastOrDefault(t => t.Index < points.Index && points.Index - t.Index < TitleReach) : null;
+        if (title == null) return null;
         var name = title.Groups[1].Value;
         return (char.ToUpperInvariant(name[0]) + name[1..].ToLowerInvariant(), int.Parse(points.Groups[2].Value));
     }
+
+    private const int TitleReach = 300; // letters between the title and the points
+    private static readonly Regex Beast = new(@"\b(first|second|third|fourth|last|final)\s+Great\s+Beast", RegexOptions.IgnoreCase);
+
+    /// <summary>How many Great Beasts are done, going by the one the quest log asks for. Null when it isn't asking for one.</summary>
+    public static int? BeastsDone(IEnumerable<string> texts) => Beast.Match(string.Join(" ", texts)) is { Success: true } m
+        ? m.Groups[1].Value.ToLowerInvariant() switch { "first" => 0, "second" => 1, "third" => 2, _ => 3 } : null;
 
     public static MasterGoal Next(IEnumerable<MasterGoal> plan, Func<string, int> earned) => plan?.FirstOrDefault(g => earned(g.master) < g.points);
 }
