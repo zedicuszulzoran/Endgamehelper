@@ -6,8 +6,24 @@ namespace AtlasGuide;
 
 public class GoodMod { public string name, side; public string[] stats; public int min, top; }
 public class Essence { public string name, stat, gives; }
+/// <summary>What sells at this point in the league. Early on, buyers take weaker rolls because little else is listed.</summary>
+public class LeagueAge
+{
+    public int untilDay;        // the last day these rules apply
+    public float rollScale;     // multiplies every "worth keeping" roll
+    public int goodToSell;      // good mods a rare needs
+    public int strongToSell;    // how many of those must be high rolls
+    public double uniqueSellFrom;
+    public string tip;
+}
+
 public class CraftData
 {
+    public List<LeagueAge> ages;
+    public Dictionary<string, string> mustHave; // a mod the slot needs before two good mods are enough
+
+    public LeagueAge Age(int day) => ages.FirstOrDefault(a => day <= a.untilDay) ?? ages[^1];
+
     public string transmute, augment, regal, exalt;
     public string[] blankSlots, essenceSlots;
     public int blankMinLevel, topBaseLevel;
@@ -29,11 +45,12 @@ public static class CraftAdvice
 {
     private const string Sell = "PRICE CHECK AND SELL", Vendor = "VENDOR IT";
     private const string NextLook = "Then hover it again for the next step.";
-    private const int GoodToSell = 3, GoodToCraft = 2;
+    private const int GoodToCraft = 2, AlwaysEnough = 3;
 
     // price: orb or item name to its cost in Exalted Orbs, or null when unknown
-    public static Advice For(ItemFacts item, CraftData data, Func<string, double?> price)
+    public static Advice For(ItemFacts item, CraftData data, Func<string, double?> price, int day)
     {
+        var age = data.Age(day);
         if (!data.goods.TryGetValue(item.Slot, out var goods)) return null;
         if (!item.Identified) return new(Verdict.Check, "IDENTIFY IT FIRST", []);
 
@@ -43,15 +60,19 @@ public static class CraftAdvice
             return each.Any(x => x == null) ? "price unknown" : $"{each.Sum(x => x.Value):0.#} ex";
         }
 
-        var hits = item.Mods.Select(m => Best(m, goods)).Where(h => h.Good != null).ToList();
+        var hits = item.Mods.Select(m => Best(m, goods, age.rollScale)).Where(h => h.Good != null).ToList();
         int good = hits.Count, strong = hits.Count(h => h.Strong);
         var found = good == 0 ? "No mods worth keeping." : "Good: " + string.Join(", ", hits.GroupBy(h => h.Good.name)
             .Select(g => g.Key + (g.Count() > 1 ? " x" + g.Count() : "") + (g.All(h => h.Strong) ? " (high)" : "")));
+        // Two mods only sell with the one buyers look for first, such as movement speed on boots
+        bool hasMustHave = !data.mustHave.TryGetValue(item.Slot, out var must) || hits.Any(h => h.Good.name == must);
+        bool sells = good >= age.goodToSell && strong >= age.strongToSell && (good >= AlwaysEnough || hasMustHave);
+        string when = $"League day {day}: {age.tip}";
         int perSide = item.Slot == "jewel" ? 2 : 3;
         int open = Math.Max(0, perSide * 2 - item.Mods.Count);
 
         if (item.Locked)
-            return good >= GoodToSell ? new(Verdict.Sell, Sell, [found, "It can't be crafted any further."]) : new(Verdict.Stop, Vendor, [found, "It can't be crafted any further."]);
+            return sells ? new(Verdict.Sell, Sell, [found, when, "It can't be crafted any further."]) : new(Verdict.Stop, Vendor, [found, "It can't be crafted any further."]);
 
         switch (item.Kind)
         {
@@ -77,22 +98,22 @@ public static class CraftAdvice
                 return new(Verdict.Craft, "STEP 3: MAKE IT RARE", lines);
 
             default:
-                if (good >= GoodToSell)
-                    return new(Verdict.Sell, Sell, open > 0 && good == GoodToSell
-                        ? [found, $"List it now, or gamble an Exalted Orb first ({Cost(data.exalt)}, {open} open)."]
-                        : [found, "Search for similar items and match the cheapest."]);
+                if (sells)
+                    return new(Verdict.Sell, Sell, open > 0 && good <= AlwaysEnough
+                        ? [found, when, $"List it now, or gamble an Exalted Orb first ({Cost(data.exalt)}, {open} open)."]
+                        : [found, when, "Search for similar items and match the cheapest."]);
                 if (good >= GoodToCraft && strong >= 1 && open > 0)
                     return new(Verdict.Craft, $"STEP 4: EXALT IT ({Cost(data.exalt)})", [found, $"{open} open. A third good mod makes it sellable.", NextLook]);
                 return new(Verdict.Stop, Vendor, [found, open > 0 ? "Not good enough to spend more orbs on." : "It's full, so it can't be fixed cheaply."]);
         }
     }
 
-    private static (GoodMod Good, bool Strong) Best(ModFact mod, List<GoodMod> goods)
+    private static (GoodMod Good, bool Strong) Best(ModFact mod, List<GoodMod> goods, float rollScale)
     {
         foreach (var g in goods)
         {
             int value = g.stats.Sum(s => mod.Stats.GetValueOrDefault(s));
-            if (value >= g.min) return (g, value >= g.top);
+            if (value >= g.min * rollScale) return (g, value >= g.top);
         }
         return (null, false);
     }

@@ -6,7 +6,7 @@ namespace AtlasGuide;
 /// <summary>Limits for everything that isn't craftable gear. Prices are in Exalted Orbs.</summary>
 public class OtherRules
 {
-    public double uniqueSellFrom, stackSellFrom;
+    public double stackSellFrom;
     public int keepWaystonesFrom;
     public string alchemy, regal, transmute, augment;
     public string[] vendorClasses;
@@ -21,7 +21,7 @@ public record OtherFacts(OtherKind Kind, ItemKind Rarity, bool Locked, int Tier,
 /// <summary>Advice for uniques, waystones, tablets, currency, gems, flasks and the rest. Knows nothing about the game, so it can be tested on its own.</summary>
 public static class OtherAdvice
 {
-    public static Advice For(OtherFacts item, OtherRules rules, Func<string, double?> price)
+    public static Advice For(OtherFacts item, OtherRules rules, Func<string, double?> price, double uniqueSellFrom)
     {
         string Cost(string name) => price(name) is { } ex ? $"{ex:0.#} ex" : "price unknown";
         var worth = item.Price is > 0 and var p ? p < 0.1 ? "under 0.1 ex" : $"{p:0.#} ex" : null;
@@ -30,7 +30,7 @@ public static class OtherAdvice
         {
             case OtherKind.Unique:
                 if (worth == null) return new(Verdict.Check, "PRICE CHECK IT", ["Unique with no known price."]);
-                return item.Price >= rules.uniqueSellFrom
+                return item.Price >= uniqueSellFrom
                     ? new(Verdict.Sell, $"PRICE CHECK AND SELL ({worth})", ["Good rolls can be worth more, bad rolls less."])
                     : new(Verdict.Stop, $"VENDOR IT ({worth})", ["Too cheap to be worth a sale slot."]);
 

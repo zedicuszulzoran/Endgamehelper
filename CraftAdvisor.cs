@@ -93,7 +93,7 @@ public class LivePrices(GameController game)
 }
 
 /// <summary>Shows the next crafting step beside the tooltip of the item under the cursor.</summary>
-public class CraftAdvisor(GameController game, Graphics graphics, CraftData data, LivePrices prices)
+public class CraftAdvisor(GameController game, Graphics graphics, CraftData data, LivePrices prices, Func<int> leagueDay)
 {
     private const float Pad = 10f, Gap = 8f, LineGap = 2f;
     private const string TabletClass = "TowerAugmentation";
@@ -163,8 +163,8 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
         if (type == null) return null;
         var mods = item.GetComponent<Mods>();
         var slot = mods == null || mods.ItemRarity == ItemRarity.Unique ? null : Slot(type);
-        if (slot != null) return Read(item, mods, slot) is { } gear ? CraftAdvice.For(gear, data, prices.InExalts) : null;
-        return ReadOther(item, mods, type) is { } other ? OtherAdvice.For(other, data.other, prices.InExalts) : null;
+        if (slot != null) return Read(item, mods, slot) is { } gear ? CraftAdvice.For(gear, data, prices.InExalts, leagueDay()) : null;
+        return ReadOther(item, mods, type) is { } other ? OtherAdvice.For(other, data.other, prices.InExalts, data.Age(leagueDay()).uniqueSellFrom) : null;
     }
 
     private string Slot(BaseItemType type)

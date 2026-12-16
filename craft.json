@@ -70,7 +70,6 @@
   "talisman": "weapon"
  },
  "other": {
-  "uniqueSellFrom": 3,
   "stackSellFrom": 5,
   "keepWaystonesFrom": 11,
   "alchemy": "Orb of Alchemy",
@@ -1213,5 +1212,42 @@
     "top": 4
    }
   ]
+ },
+ "ages": [
+  {
+   "untilDay": 7,
+   "rollScale": 0.75,
+   "goodToSell": 2,
+   "strongToSell": 0,
+   "uniqueSellFrom": 2,
+   "tip": "two decent mods can still sell. Price it low."
+  },
+  {
+   "untilDay": 21,
+   "rollScale": 0.9,
+   "goodToSell": 3,
+   "strongToSell": 0,
+   "uniqueSellFrom": 3,
+   "tip": "buyers now want three good mods."
+  },
+  {
+   "untilDay": 45,
+   "rollScale": 1.0,
+   "goodToSell": 3,
+   "strongToSell": 1,
+   "uniqueSellFrom": 5,
+   "tip": "needs three good mods, one of them high."
+  },
+  {
+   "untilDay": 9999,
+   "rollScale": 1.1,
+   "goodToSell": 3,
+   "strongToSell": 2,
+   "uniqueSellFrom": 5,
+   "tip": "late league. Only strong items sell."
+  }
+ ],
+ "mustHave": {
+  "boots": "move speed"
  }
 }

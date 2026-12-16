@@ -36,6 +36,7 @@ public class AtlasGuideSettings : ISettings
     public int Unspent { get; set; } = -1;
     public bool AtlasUnlocked { get; set; }
     public int Tab { get; set; }
+    public Dictionary<string, int> MasterPoints { get; set; } = new(); // points earned, read from each Master's window
     public Dictionary<string, int> Points { get; set; } = new();
     public HashSet<string> Done { get; set; } = new();
     public List<string> Log { get; set; } = new();
@@ -62,7 +63,7 @@ public class Master { public string name, where, best; public List<MStep> steps;
 public class Data
 {
     public List<RouteNode> route; public List<OptionPick> picks;
-    public List<Master> masters; public List<string> masterRules;
+    public List<Master> masters; public List<string> masterRules; public List<MasterGoal> masterPlan;
     public List<Tree> trees; public Dictionary<string, object[]> pinnacles; public List<Phase> phases;
     public List<object[]> order, paths, choices, sources; public List<string> tips;
 }
@@ -107,7 +108,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             _d = Load<Data>("atlas.json");
             _money = Load<MoneyPlan>("money.json");
             _prices = new LivePrices(GameController);
-            _crafting = new CraftAdvisor(GameController, Graphics, Load<CraftData>("craft.json"), _prices);
+            _crafting = new CraftAdvisor(GameController, Graphics, Load<CraftData>("craft.json"), _prices, LeagueDay);
         }
         catch (Exception e) { LogError($"EndgameHelper: could not load its data: {e.Message}"); return false; }
         return true;
@@ -179,6 +180,50 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         }
     }
 
+    private string _masterTextSaved = "";
+
+    // Ticks off a Master's steps from the points shown in their window. Each step gives one point.
+    private void ScanMasters()
+    {
+        var ui = GameController.IngameState.IngameUi;
+        if (ui.WorldMap?.AtlasPanel?.IsVisible != true || ui.AtlasTreePanel?.IsVisible == true) return;
+        var texts = MasterReader.Texts(ui, GameController.Window.GetWindowRectangleTimeCache.Height);
+        if (MasterText.Read(texts) is not { } found) { SaveUnreadMaster(texts); return; }
+        var master = _d.masters.FirstOrDefault(m => m.name == found.Name);
+        if (master == null) return;
+        if (Settings.MasterPoints.GetValueOrDefault(found.Name, -1) != found.Earned) LogMessage($"EndgameHelper: {found.Name} has {found.Earned} points");
+        Settings.MasterPoints[found.Name] = found.Earned;
+        foreach (var step in master.steps.Take(found.Earned)) Settings.Done.Add(step.id);
+    }
+
+    // When a window mentions a Master but can't be read, its text is kept so the reader can be fixed
+    private void SaveUnreadMaster(List<string> texts)
+    {
+        var all = string.Join(Environment.NewLine, texts);
+        if (all == _masterTextSaved || !_d.masters.Any(m => all.Contains(m.name, StringComparison.OrdinalIgnoreCase))) return;
+        _masterTextSaved = all;
+        Directory.CreateDirectory(ConfigDirectory);
+        File.WriteAllText(Path.Combine(ConfigDirectory, "master_window.txt"), all);
+    }
+
+    private int Earned(string master) => _d.masters.First(m => m.name == master).steps.Count(s => Settings.Done.Contains(s.id));
+
+    private void MasterAdvice()
+    {
+        var goal = MasterText.Next(_d.masterPlan, Earned);
+        Section("NEXT MASTER");
+        if (goal == null) Text(Green, "All Masters finished.");
+        else
+        {
+            var master = _d.masters.First(m => m.name == goal.master);
+            Text(Gold, $"{goal.master}: {master.steps.First(s => !Settings.Done.Contains(s.id)).t}");
+            Text(TextDim, goal.why, 430f);
+        }
+        var active = _d.masters.OrderByDescending(m => Earned(m.name)).First(); // ties keep the listed order
+        if (Earned(active.name) == 0) return;
+        Text(TextOn, $"Use now: {active.name}" + (active.name != "Doryani" && Earned("Doryani") > 0 ? ". Switch to Doryani for a new tier or a hard boss (extra revive)." : "."), 430f);
+    }
+
     // Trees are told apart by their size (from atlas.json). When two share a size, exactly one must be named on screen.
     private string TreeForMax(int max, List<string> texts)
     {
@@ -214,6 +259,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         {
             _nextPanel = DateTime.Now.AddSeconds(1);
             try { ScanPanel(); } catch { /* panel not ready */ }
+            try { ScanMasters(); } catch { /* the Atlas is still opening */ }
             if (!Settings.AtlasUnlocked && SeesAtlas()) Settings.AtlasUnlocked = true;
         }
         if (DateTime.Now < _nextScan) return;
@@ -452,6 +498,8 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         else if (node != null) { Text(TextOn, $"{node[0]}  (at {node[1]} points)"); Text(TextDim, (string)node[2]); }
         else Text(TextOn, core >= 75 ? "Core tree full. Pick one mechanic." : "Top of the priority list reached. Fill the rest in any order.");
 
+        MasterAdvice();
+
         Section("POINTS");
         foreach (var t in _d.trees) TreeRow(t, false);
         if (Settings.Unspent >= 0) Text(Settings.Unspent > 0 ? Gold : TextDim, $"Unspent Atlas points: {Settings.Unspent} (last seen)");
@@ -518,6 +566,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
 
     private void Masters()
     {
+        MasterAdvice();
         for (int i = 0; i < _d.masters.Count; i++)
         {
             if (i > 0) ImGui.SameLine();
@@ -529,6 +578,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         Text(TextDim, "Find them: " + m.where, 430f);
         Text(TextDim, "Best for: " + m.best, 430f);
         Section("STEPS (1 point each)");
+        Text(TextDim, "These tick themselves when you open this Master's window on the Atlas.", 430f);
         bool nextShown = false;
         foreach (var step in m.steps)
         {
@@ -548,9 +598,11 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
 
     private string Priced(string name) => _prices.InExalts(name) is { } ex ? $"{name} {ex:0.#} ex" : $"{name} (no price)";
 
+    private int LeagueDay() => _prices.LeagueDay() ?? _money.Day(DateTime.UtcNow);
+
     private void Money()
     {
-        int day = _prices.LeagueDay() ?? _money.Day(DateTime.UtcNow);
+        int day = LeagueDay();
         var phase = _money.Phase(day);
         Section($"LEAGUE DAY {day}{(phase == null ? "" : "  -  " + phase.name)}");
         if (phase != null) Text(Gold, phase.tip, 430f);

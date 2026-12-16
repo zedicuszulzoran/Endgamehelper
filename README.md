@@ -9,8 +9,8 @@ An ExileCore2 (Path of Exile 2) plugin that guides you through the 1.0 endgame.
 - **Core tree:** suggested node order, starting paths and choice nodes.
 - **Atlas tree route:** circles your next points on the open Atlas tree, joins them with lines and marks which option to pick. It only draws, and never clicks or spends points.
 - **Mechanics:** where each mechanic's points come from.
-- **Masters:** how to unlock every Hilda, Doryani and Jado point, with good picks for each.
-- **Hover advice:** hover any item in town or your hideout to see the next step: craft it, price check and sell it, or vendor it. Covers gear, uniques, waystones, tablets, currency and flasks.
+- **Masters:** how to unlock every Hilda, Doryani and Jado point, which Master to do next, and good picks for each. Steps tick themselves when you open a Master's window on the Atlas.
+- **Hover advice:** hover any item in town or your hideout to see the next step: craft it, price check and sell it, or vendor it. Covers gear, uniques, waystones, tablets, currency and flasks. What counts as worth selling gets stricter as the league gets older.
 - **Money:** the league day, what to farm next, and what to sell or hold today.
 - **Text sizes:** a slider for every part, in pixels.
 - Reads your Atlas points from the game when you open each tree.

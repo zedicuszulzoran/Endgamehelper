@@ -379,7 +379,7 @@
     {
      "id": "mh3",
      "t": "3rd Great Beast (Waystone T10 or higher)",
-     "h": "Same again. Check your resistances first."
+     "h": "Guides disagree on the tier (10 to 14). Use a tier 14 if a lower one isn't accepted."
     },
     {
      "id": "mh4",
@@ -724,6 +724,48 @@
    "id": 45387,
    "option": 2,
    "text": "Duplicated monsters"
+  }
+ ],
+ "masterPlan": [
+  {
+   "master": "Hilda",
+   "points": 2,
+   "why": "Quickest Master to finish. Mighty Prey and Breeding Season are the early picks."
+  },
+  {
+   "master": "Doryani",
+   "points": 1,
+   "why": "One Corrupted Nexus unlocks Stitch the Flesh: an extra revive in every map. Great while you're getting swarmed."
+  },
+  {
+   "master": "Hilda",
+   "points": 3,
+   "why": "She marks the map for you, so it's quick. Use a tier 14 Waystone if a lower one isn't accepted."
+  },
+  {
+   "master": "Jado",
+   "points": 2,
+   "why": "Any two of his Anomaly maps. More uniques and Strongboxes. One death ends the attempt."
+  },
+  {
+   "master": "Doryani",
+   "points": 3,
+   "why": "Cleanse any Corrupted Nexus you pass. He doesn't point you to them."
+  },
+  {
+   "master": "Hilda",
+   "points": 4,
+   "why": "Her last Great Beast needs a tier 15 Waystone."
+  },
+  {
+   "master": "Jado",
+   "points": 4,
+   "why": "Finish his last two Anomaly maps with capped resistances."
+  },
+  {
+   "master": "Doryani",
+   "points": 4,
+   "why": "Kill the Immured Fury in the map he marks, at tier 15."
   }
  ]
 }
