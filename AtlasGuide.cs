@@ -41,6 +41,17 @@ public class AtlasGuideSettings : ISettings
     public List<string> Log { get; set; } = new();
     public RouteSettings Route { get; set; } = new();
     public CraftSettings Craft { get; set; } = new();
+    public PanelTextSizes TextSizes { get; set; } = new();
+}
+
+/// <summary>Text sizes in pixels, one per part of the panel.</summary>
+public class PanelTextSizes
+{
+    public float Buttons { get; set; } = TextSize.Default;
+    public float Headings { get; set; } = TextSize.Default;
+    public float Steps { get; set; } = TextSize.Default;
+    public float Hints { get; set; } = TextSize.Default;
+    public float RelayLabel { get; set; } = TextSize.Default;
 }
 
 public class Tree { public string id, name, hub, boss, note; public int max, good; }
@@ -69,6 +80,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
     private static readonly Vector4 Green = new(0.30f, 0.85f, 0.45f, 1f);
     private static readonly string[] Tabs = { "Overview", "Roadmap", "Core tree", "Mechanics", "Masters", "Info", "Money" };
     private const int TabsPerRow = 6;
+    private const float MaxPanelHeight = 0.9f; // share of the screen
     private const string EndgameTown = "G_Endgame_Town";
 
     private Data _d;
@@ -235,7 +247,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         if (Settings.RelayLabels && _relay.HasValue)
         {
             var s = GameController.IngameState.Camera.WorldToScreen(_relay.Value);
-            Graphics.DrawText("Precursor Relay: activate for +1 core point", s, Color.Gold);
+            using (TextSize.Use(Graphics, Settings.TextSizes.RelayLabel)) Graphics.DrawText("Precursor Relay: activate for +1 core point", s, Color.Gold);
         }
         DrawRoute();
         DrawCraftAdvice();
@@ -304,13 +316,18 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
     //~~~~~| STYLE |~~~~~
     private static uint U32(Vector4 c, float shade = 1f) => ImGui.ColorConvertFloat4ToU32(new Vector4(c.X * shade, c.Y * shade, c.Z * shade, c.W));
 
+    private static PanelTextSizes _sizes = new(); // the current settings, refreshed before each draw
+
     private static void Text(Vector4 c, string s, float wrap = 420f)
     {
+        float size = c == TextDim ? _sizes.Hints : _sizes.Steps;
+        TextSize.Push(size);
         ImGui.PushStyleColor(ImGuiCol.Text, c);
-        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + wrap);
+        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + TextSize.Width(wrap, _sizes.Steps));
         ImGui.TextUnformatted(s);
         ImGui.PopTextWrapPos();
         ImGui.PopStyleColor();
+        TextSize.Pop();
     }
 
     private static bool Pill(string label, bool on, string id = null)
@@ -318,7 +335,9 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         ImGui.PushStyleColor(ImGuiCol.Button, on ? new Vector4(0.30f, 0.22f, 0.62f, 1f) : TitleBg);
         ImGui.PushStyleColor(ImGuiCol.ButtonHovered, Accent);
         ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 7f);
+        TextSize.Push(_sizes.Buttons);
         bool c = ImGui.Button(id == null ? label : $"{label}##{id}");
+        TextSize.Pop();
         ImGui.PopStyleVar();
         ImGui.PopStyleColor(2);
         return c;
@@ -333,7 +352,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         ImGui.Dummy(new Vector2(width, 16f));
     }
 
-    private static void Section(string s) { ImGui.Dummy(new Vector2(1f, 4f)); ImGui.TextColored(Heading, s); }
+    private static void Section(string s) { ImGui.Dummy(new Vector2(1f, 4f)); TextSize.Push(_sizes.Headings); ImGui.TextColored(Heading, s); TextSize.Pop(); }
 
     private void TreeRow(Tree t, bool detail)
     {
@@ -354,7 +373,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             ImGui.SameLine();
             if (ImGui.SmallButton($"+3 boss##{t.id}")) Add(t.id, 3, "pinnacle kill");
         }
-        Bar(v / (float)t.max, 360f, full ? Green : Accent);
+        Bar(v / (float)t.max, TextSize.Width(360f, _sizes.Steps), full ? Green : Accent);
         if (detail)
         {
             Text(TextDim, $"Maps near: {t.hub}");
@@ -368,16 +387,23 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
 
     private void DrawPanel()
     {
+        _sizes = Settings.TextSizes;
         ImGui.PushStyleColor(ImGuiCol.WindowBg, PanelBg);
         ImGui.PushStyleColor(ImGuiCol.FrameBg, TickBox);
         ImGui.PushStyleColor(ImGuiCol.CheckMark, Accent);
         ImGui.PushStyleColor(ImGuiCol.Button, TitleBg);
-        ImGui.SetNextWindowSize(new Vector2(460f, 0f));
+        // Bigger text makes a taller panel, so keep it on the screen and let it scroll when it can't fit
+        var screen = ImGui.GetIO().DisplaySize;
+        if (_panelSize.Y > 0 && _panelPos.Y + _panelSize.Y > screen.Y) ImGui.SetNextWindowPos(new Vector2(_panelPos.X, Math.Max(0f, screen.Y - _panelSize.Y)));
+        ImGui.SetNextWindowSizeConstraints(Vector2.Zero, new Vector2(screen.X, screen.Y * MaxPanelHeight));
+        TextSize.Push(_sizes.Steps); // tick boxes and small buttons match the steps
         if (ImGui.Begin("##AtlasGuide", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.AlwaysAutoResize))
         {
             _panelPos = ImGui.GetWindowPos();
             _panelSize = ImGui.GetWindowSize();
-            Text(TextOn, "EndgameHelper  -  Endgame progression (1.0)");
+            TextSize.Push(_sizes.Buttons);
+            ImGui.TextColored(TextOn, "EndgameHelper  -  Endgame progression (1.0)");
+            TextSize.Pop();
             if (Settings.HideOnHover) Text(TextDim, "Hides when you point at the text. Hold Ctrl to tick boxes.");
             for (int i = 0; i < Tabs.Length; i++)
             {
@@ -398,6 +424,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             }
         }
         ImGui.End();
+        TextSize.Pop();
         ImGui.PopStyleColor(4);
     }
 
@@ -581,7 +608,16 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         bool win = Settings.HideWithWindows;
         if (ImGui.Checkbox("Hide the panel while a game window is open (inventory, Atlas, passive tree...)", ref win)) Settings.HideWithWindows = win;
         if (ImGui.Checkbox("Label Precursor Relays in maps", ref c)) Settings.RelayLabels = c;
+        var sizes = _sizes = Settings.TextSizes;
+        Section("TEXT SIZES");
+        sizes.Buttons = TextSize.Slider("Panel title and tabs", sizes.Buttons);
+        sizes.Headings = TextSize.Slider("Panel headings", sizes.Headings);
+        sizes.Steps = TextSize.Slider("Panel steps", sizes.Steps);
+        sizes.Hints = TextSize.Slider("Panel grey hints", sizes.Hints);
+        sizes.RelayLabel = TextSize.Slider("Precursor Relay label", sizes.RelayLabel);
+        Section("ATLAS TREE ROUTE");
         AtlasRoute.DrawSettings(Settings.Route);
+        Section("HOVER ADVICE");
         CraftAdvisor.DrawSettings(Settings.Craft);
         if (Pill("Reset all progress", false, "reset")) { Settings.Points.Clear(); Settings.Done.Clear(); Settings.Log.Clear(); Settings.Seen.Clear(); Settings.Unspent = -1; Settings.AtlasUnlocked = false; }
         ImGui.Separator();

@@ -12,6 +12,7 @@ An ExileCore2 (Path of Exile 2) plugin that guides you through the 1.0 endgame.
 - **Masters:** how to unlock every Hilda, Doryani and Jado point, with good picks for each.
 - **Hover advice:** hover any item in town or your hideout to see the next step: craft it, price check and sell it, or vendor it. Covers gear, uniques, waystones, tablets, currency and flasks.
 - **Money:** the league day, what to farm next, and what to sell or hold today.
+- **Text sizes:** a slider for every part, in pixels.
 - Reads your Atlas points from the game when you open each tree.
 - Only shows in your hideout and the endgame town, never in maps or the campaign.
 - Gets out of the way when your stash or another big game window is open.

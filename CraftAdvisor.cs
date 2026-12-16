@@ -20,6 +20,8 @@ public class CraftSettings
     public bool Show { get; set; } = true;
     public bool OnlyInTown { get; set; } = true;
     public bool ShowVendor { get; set; } = true;
+    public float TitleSize { get; set; } = TextSize.Default;
+    public float DetailSize { get; set; } = TextSize.Default;
 }
 
 /// <summary>Live prices in Exalted Orbs, from the NinjaPricer plugin.</summary>
@@ -93,7 +95,7 @@ public class LivePrices(GameController game)
 /// <summary>Shows the next crafting step beside the tooltip of the item under the cursor.</summary>
 public class CraftAdvisor(GameController game, Graphics graphics, CraftData data, LivePrices prices)
 {
-    private const float Pad = 10f, Gap = 8f;
+    private const float Pad = 10f, Gap = 8f, LineGap = 2f;
     private const string TabletClass = "TowerAugmentation";
     private static readonly TimeSpan RefreshEvery = TimeSpan.FromMilliseconds(500);
     private static readonly Color Back = Color.FromArgb(240, 23, 26, 31), Dim = Color.FromArgb(255, 200, 203, 210);
@@ -120,10 +122,10 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
             _advice = Advise(item);
         }
         if (_advice == null || (_advice.Verdict == Verdict.Stop && !settings.ShowVendor)) return;
-        Box(tip, _advice);
+        Box(tip, _advice, settings);
     }
 
-    private void Box(RectangleF tip, Advice advice)
+    private void Box(RectangleF tip, Advice advice, CraftSettings settings)
     {
         var accent = advice.Verdict switch
         {
@@ -132,9 +134,12 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
             Verdict.Check => Color.FromArgb(255, 163, 148, 250),
             _ => Color.FromArgb(255, 230, 110, 100)
         };
-        var lines = advice.Lines.Prepend(advice.Title).ToList();
-        float lineHeight = graphics.MeasureText("X").Y + 2f;
-        float width = lines.Max(l => graphics.MeasureText(l).X) + Pad * 2, height = lines.Count * lineHeight + Pad * 2;
+        Vector2 title, text = Vector2.Zero;
+        using (TextSize.Use(graphics, settings.TitleSize)) title = graphics.MeasureText(advice.Title);
+        using (TextSize.Use(graphics, settings.DetailSize))
+            foreach (var size in advice.Lines.Select(l => graphics.MeasureText(l))) text = Vector2.Max(text, size);
+        float lineHeight = text.Y + LineGap;
+        float width = Math.Max(title.X, text.X) + Pad * 2, height = title.Y + LineGap + advice.Lines.Count * lineHeight + Pad * 2;
         var window = game.Window.GetWindowRectangleTimeCache;
 
         // Right of the tooltip, or left when there's no room. EnhancedTooltip already uses the space underneath.
@@ -146,8 +151,10 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
         var box = new RectangleF(x, y, width, height);
         graphics.DrawBox(box, Back);
         graphics.DrawFrame(box, accent, 2);
-        for (int i = 0; i < lines.Count; i++)
-            graphics.DrawText(lines[i], new Vector2(x + Pad, y + Pad + i * lineHeight), i == 0 ? accent : Dim);
+        using (TextSize.Use(graphics, settings.TitleSize)) graphics.DrawText(advice.Title, new Vector2(x + Pad, y + Pad), accent);
+        using (TextSize.Use(graphics, settings.DetailSize))
+            for (int i = 0; i < advice.Lines.Count; i++)
+                graphics.DrawText(advice.Lines[i], new Vector2(x + Pad, y + Pad + title.Y + LineGap + i * lineHeight), Dim);
     }
 
     private Advice Advise(Entity item)
@@ -222,5 +229,7 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
         if (ImGui.Checkbox("Show advice when I hover an item (craft, sell or vendor)", ref show)) s.Show = show;
         if (ImGui.Checkbox("Hover advice only in town and hideout", ref town)) s.OnlyInTown = town;
         if (ImGui.Checkbox("Also say when to vendor an item", ref vendor)) s.ShowVendor = vendor;
+        s.TitleSize = TextSize.Slider("Advice title", s.TitleSize);
+        s.DetailSize = TextSize.Slider("Advice details", s.DetailSize);
     }
 }

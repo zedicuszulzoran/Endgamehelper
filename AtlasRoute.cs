@@ -21,6 +21,8 @@ public class RouteSettings
     public bool Show { get; set; } = true;
     public bool ShowPicks { get; set; } = true;
     public float PickSize { get; set; } = 2f;
+    public float NameSize { get; set; } = TextSize.Default;
+    public float ReasonSize { get; set; } = TextSize.Default;
     public Vector4 PickColor { get; set; } = new(1f, 0.85f, 0.2f, 1f);
     public int Steps { get; set; } = 6;
     public float CircleSize { get; set; } = 1.25f;
@@ -75,9 +77,14 @@ public static class AtlasRoute
             float pulse = i == 0 ? 1f + PulseAmount * MathF.Sin((float)(Environment.TickCount64 % 100000) / 1000f * PulseSpeed) : 1f;
             g.DrawCircle(here.Center, here.Radius * pulse, color, i == 0 ? s.Thickness * 1.5f : s.Thickness, 48);
             var label = i == 0 ? $"NEXT: {n.name}" : $"Step {i + 1}";
-            g.DrawTextWithBackground(label, here.Center + new Vector2(0f, here.Radius + 6f), color, FontAlign.Center, Color.FromArgb(200, 10, 10, 14));
+            float below = here.Radius + 6f;
+            using (TextSize.Use(g, s.NameSize))
+            {
+                g.DrawTextWithBackground(label, here.Center + new Vector2(0f, below), color, FontAlign.Center, Color.FromArgb(200, 10, 10, 14));
+                below += g.MeasureText(label).Y + 2f;
+            }
             if (i == 0 && !string.IsNullOrEmpty(n.why))
-                g.DrawTextWithBackground(n.why, here.Center + new Vector2(0f, here.Radius + 24f), Color.White, FontAlign.Center, Color.FromArgb(200, 10, 10, 14));
+                using (TextSize.Use(g, s.ReasonSize)) g.DrawTextWithBackground(n.why, here.Center + new Vector2(0f, below), Color.White, FontAlign.Center, Color.FromArgb(200, 10, 10, 14));
         }
     }
 
@@ -103,6 +110,8 @@ public static class AtlasRoute
         if (ImGui.Checkbox("Show which option to choose (the number in the circle)", ref picks)) s.ShowPicks = picks;
         if (ImGui.SliderFloat("Option number size", ref pickSize, 1f, 5f)) s.PickSize = pickSize;
         if (ImGui.ColorEdit4("Option number colour", ref pickColor)) s.PickColor = pickColor;
+        s.NameSize = TextSize.Slider("Route names", s.NameSize);
+        s.ReasonSize = TextSize.Slider("Route reasons", s.ReasonSize);
         bool on = s.Show; int steps = s.Steps; float size = s.CircleSize, thick = s.Thickness; Vector4 a = s.NextColor, b = s.LaterColor;
         if (ImGui.Checkbox("Show the suggested route on the Atlas tree", ref on)) s.Show = on;
         if (ImGui.SliderInt("Steps to show", ref steps, 1, 20)) s.Steps = steps;
