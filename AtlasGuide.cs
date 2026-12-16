@@ -46,6 +46,7 @@ public class AtlasGuideSettings : ISettings
     public List<string> Log { get; set; } = new();
     public RouteSettings Route { get; set; } = new();
     public CraftSettings Craft { get; set; } = new();
+    public BagCheckSettings BagCheck { get; set; } = new();
     public PanelTextSizes TextSizes { get; set; } = new();
 }
 
@@ -104,6 +105,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
     private string _message = "";
     private LivePrices _prices;
     private CraftAdvisor _crafting;
+    private BagCheck _bagCheck;
     private DateTime _craftErrorAt;
     private const int MaxPanelDepth = 8;
     private const int MaxPanelElements = 1500;
@@ -124,6 +126,7 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
             LoadData();
             _prices = new LivePrices(GameController);
             _crafting = new CraftAdvisor(GameController, Graphics, LoadOwn<CraftData>("craft.json"), _prices, LeagueDay);
+            _bagCheck = new BagCheck(GameController, Graphics, ConfigDirectory, item => _crafting.Advise(item));
         }
         catch (Exception e) { LogError($"EndgameHelper: could not load its data: {e.Message}"); return false; }
         // ExileMaps asks for this, so maps with your mechanic are worth more on the route
@@ -424,7 +427,11 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
 
     private void DrawCraftAdvice()
     {
-        try { _crafting.Draw(Settings.Craft); }
+        try
+        {
+            _bagCheck.Draw(Settings.BagCheck);
+            _crafting.Draw(Settings.Craft);
+        }
         catch (Exception e)
         {
             // The item can vanish mid-read. Logged at most once a minute so a real fault still shows up.
@@ -860,6 +867,8 @@ public class AtlasGuide : BaseSettingsPlugin<AtlasGuideSettings>
         AtlasRoute.DrawSettings(Settings.Route);
         Section("HOVER ADVICE");
         CraftAdvisor.DrawSettings(Settings.Craft);
+        Section("BAG CHECK BUTTON");
+        BagCheck.DrawSettings(Settings.BagCheck);
         if (Pill("Reset all progress", false, "reset")) { Settings.Points.Clear(); Settings.Done.Clear(); Settings.Log.Clear(); Settings.Seen.Clear(); Settings.Unspent = -1; Settings.AtlasUnlocked = false; }
         ImGui.Separator();
         Text(TextDim, "Open your Atlas tree, then press this so I can wire up exact point reading. It writes AtlasProbe.txt in the plugin folder.", 400f);

@@ -135,15 +135,17 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
         return bag != null && bag.GetClientRect() is { Width: > 0 } grid && !grid.Contains(item.Center);
     }
 
+    public static Color Accent(Verdict verdict) => verdict switch
+    {
+        Verdict.Craft => Color.FromArgb(255, 250, 209, 26),
+        Verdict.Sell => Color.FromArgb(255, 77, 217, 115),
+        Verdict.Check => Color.FromArgb(255, 163, 148, 250),
+        _ => Color.FromArgb(255, 230, 110, 100)
+    };
+
     private void Box(RectangleF tip, Advice advice, CraftSettings settings)
     {
-        var accent = advice.Verdict switch
-        {
-            Verdict.Craft => Color.FromArgb(255, 250, 209, 26),
-            Verdict.Sell => Color.FromArgb(255, 77, 217, 115),
-            Verdict.Check => Color.FromArgb(255, 163, 148, 250),
-            _ => Color.FromArgb(255, 230, 110, 100)
-        };
+        var accent = Accent(advice.Verdict);
         Vector2 title, text = Vector2.Zero;
         using (TextSize.Use(graphics, settings.TitleSize)) title = graphics.MeasureText(advice.Title);
         using (TextSize.Use(graphics, settings.DetailSize))
@@ -167,7 +169,7 @@ public class CraftAdvisor(GameController game, Graphics graphics, CraftData data
                 graphics.DrawText(advice.Lines[i], new Vector2(x + Pad, y + Pad + title.Y + LineGap + i * lineHeight), Dim);
     }
 
-    private Advice Advise(Entity item)
+    public Advice Advise(Entity item)
     {
         var type = game.Files.BaseItemTypes.Translate(item.Path);
         if (type == null) return null;

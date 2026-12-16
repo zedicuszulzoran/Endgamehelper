@@ -17,6 +17,7 @@
   <ItemGroup>
     <EmbeddedResource Include="atlas.json" LogicalName="atlas.json" />
     <EmbeddedResource Include="craft.json" LogicalName="craft.json" />
+    <EmbeddedResource Include="check.png" LogicalName="check.png" />
     <EmbeddedResource Include="money.json" LogicalName="money.json" />
     <EmbeddedResource Include="mechanics.json" LogicalName="mechanics.json" />
   </ItemGroup>

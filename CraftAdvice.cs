@@ -112,6 +112,17 @@ public static class CraftAdvice
         }
     }
 
+    // First match wins, so "USE IT OR SELL IT" comes before both "SELL" and "USE IT"
+    private static readonly (string InTitle, string Word)[] Words =
+    [
+        ("USE IT OR SELL", "SELL"), ("IDENTIFY", "IDENTIFY"), ("VENDOR", "VENDOR"), ("SELL", "SELL"), ("PRICE CHECK", "CHECK"),
+        ("COMBINE", "COMBINE"), ("RUN IT", "RUN"), ("HOLD", "HOLD"), ("KEEP", "KEEP"), ("USE IT", "USE")
+    ];
+
+    /// <summary>The advice in one word, short enough to fit on an item.</summary>
+    public static string Word(Advice advice) =>
+        advice.Verdict == Verdict.Craft ? "CRAFT" : Words.FirstOrDefault(w => advice.Title.Contains(w.InTitle)).Word ?? "CHECK";
+
     private static (GoodMod Good, bool Strong) Best(ModFact mod, List<GoodMod> goods, float rollScale)
     {
         foreach (var g in goods)
